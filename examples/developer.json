@@ -1,0 +1,9 @@
+{
+  "language":"fr",
+  "person":{"givenName":"Léa","familyName":"王","phone":"+33 6 00 00 00 00","websites":["https://example.org/?dev=1&lang=fr"]},
+  "workExperience":[
+    {"title":"Stagiaire en informatique","employer":"Studio Nord","start":"2025-03","end":"2025-07","activities":["Testé 14 formulaires.","Traduit le menu en 中文."]},
+    {"title":"QA intern","employer":"Dock Systems","start":"2024","end":"2024","description":"<p>Reviewed <strong>six</strong> releases.</p>"}
+  ],
+  "customSections":[{"title":"Projects","entries":[{"title":"Search","links":["https://example.org/pull/8"]}]}]
+}

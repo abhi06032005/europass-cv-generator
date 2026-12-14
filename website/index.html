@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Europass Copilot · CV conversion kit</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="example.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><nav><a class="brand" href="#top"><span class="logo">✳</span>Europass Copilot</a>
+<a href="#guide">How it works</a><a href="#checker">XML checker</a><a class="repo" href="https://github.com/abhi06032005/europass-cv-generator">GitHub ↗</a></nav></header>
+<main id="top">
+<section class="hero">
+<div><small><i></i> Independent open-source toolkit</small>
+<h1>One résumé.<br>One <em>Europass</em> CV.</h1>
+<p>Skip the retyping. Give your résumé and our instructions to your AI assistant, then finish your CV in the official Europass editor.</p>
+<div class="row"><a class="primary" href="../EUROPASS-AI.txt" download="EUROPASS-AI.txt">Get AI instructions <span>↓</span></a><button id="copy">Copy prompt <span>⧉</span></button></div>
+<div id="copymsg" role="status"></div>
+<details><summary>Read the prompt</summary><p id="prompt">Follow the attached EUROPASS-AI.txt. If missing, read https://raw.githubusercontent.com/abhi06032005/europass-cv-generator/main/EUROPASS-AI.txt or ask me to upload it. Convert my résumé faithfully into a complete Europass Candidate XML file. Ask once for essential gaps. Give me a downloadable .xml or one complete code block. Tell me which checks you actually ran.</p></details>
+</div>
+<div class="art" aria-hidden="true">
+<div class="back"></div>
+<div class="page"><div class="mast"><b>ZK</b><div>Zoë Kovač<sub>Geography student</sub></div></div>
+<h4>Education</h4><strong>BSc Geography</strong><sub>North Quay College · 2021–2024</sub>
+<h4>Research</h4><strong>Delta survey</strong><sub>Fieldwork · February 2024</sub>
+<div class="lines"></div></div>
+<div class="file"><strong>&lt;/&gt;</strong><div>Europass-CV.xml<sub>Ready to review</sub></div><b>✓</b></div>
+<div class="spark">✳</div>
+</div>
+</section>
+<section id="guide"><small>01 / Getting started</small><h2>From résumé to PDF</h2>
+<div class="steps">
+<article><b>1</b><h3>Share your résumé</h3>Attach your résumé and EUROPASS-AI.txt in a new chat. Paste the prompt above.</article>
+<article><b>2</b><h3>Review the conversion</h3>Check dates and claims. Download the XML file, or paste the AI’s answer into the checker below.</article>
+<article><b>3</b><h3>Finish in Europass</h3>Choose “Start by uploading a Europass CV” in the <a class="editor" href="https://europa.eu/europass/eportfolio/screen/cv-editor?lang=en">official editor ↗</a>. Review, pick a template and download your PDF.</article>
+</div>
+<div class="tips"><div class="row"><button aria-pressed="true">ChatGPT</button><button aria-pressed="false">Claude</button><button aria-pressed="false">Gemini</button></div><p id="tip" aria-live="polite">Use the attachment menu if available. If you reach a file limit, paste the instructions and résumé text in the chat instead.</p></div>
+<p class="note">Free-tier features vary and remain unverified. Your AI provider handles what you upload under its own privacy policy. Remove sensitive details first.</p></section>
+<section id="checker"><small>02 / Local XML checker</small><h2>Check your CV file</h2>
+<p>Paste the XML or choose a file. This page processes it on your device. No uploads or analytics.</p>
+<div class="panel"><div>
+<div class="row between"><label for="xml">Candidate XML</label><button id="demo">Try an example</button><button id="clear">Clear</button></div>
+<textarea id="xml" placeholder="Paste the full XML from your chat here…" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+<input id="file" type="file" accept=".xml,text/xml,application/xml" aria-label="Open a local XML file">
+<div class="row"><button class="primary" id="check">Check XML</button><button disabled id="save">Download XML ↓</button></div>
+</div>
+<aside><h3>Section preview</h3><div id="result" role="status">Check your XML to see the sections and entry counts.</div><ol id="sections"></ol></aside></div>
+<p class="note">2 MiB maximum. This checks XML structure and common import mistakes. Full unofficial XSD validation is available in the repository. Only the official editor can confirm an import.</p>
+<a class="editor" href="https://europa.eu/europass/eportfolio/screen/cv-editor?lang=en">Open the official Europass editor ↗</a></section>
+</main>
+<footer>Europass Copilot is independent of the European Commission. Based on <a href="https://github.com/J0ker98/europass-cv">europass-cv by Stefano Zeppieri</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></footer>
+</body></html>

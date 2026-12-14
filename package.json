@@ -1,0 +1,11 @@
+{
+  "name":"europass-copilot","private":true,"version":"0.1.0","type":"module",
+  "license":"CC-BY-4.0","engines":{"node":">=20"},
+  "scripts":{
+    "build":"node tools/build-cv.mjs",
+    "extract":"node tools/extract-xml.mjs",
+    "validate":"python tools/validate.py",
+    "test":"python -m unittest discover -s tests -v",
+    "site":"node tools/site.mjs"
+  }
+}

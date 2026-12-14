@@ -1,0 +1,5 @@
+{
+  "person":{"givenName":"Aditi","familyName":"Sen"},
+  "education":[{"qualification":"BSc Mathematics","institution":"Lake College","start":"2024","ongoing":true}],
+  "digitalSkills":["R","LaTeX"]
+}

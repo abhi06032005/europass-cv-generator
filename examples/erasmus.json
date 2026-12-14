@@ -1,0 +1,23 @@
+{
+  "person": {
+    "givenName": "Zoë", "familyName": "Kovač",
+    "email": "zoe@example.org",
+    "phone": {"dialing":"44","country":"gb","number":"7700900123","type":"mobile"},
+    "motherTongues": ["hrv"]
+  },
+  "summary": "I study rivers & cities.",
+  "education": [{"institution":"North Quay College","qualification":"BSc Geography","start":"2021-09","end":"2024","grade":"84/100"}],
+  "workExperience": [{"employer":"Quay Lab","title":"Mapping intern","start":"2023-06","end":"2023-08","activities":["Mapped 12 sites.","Checked flood maps."]}],
+  "languages":[{"code":"eng","reading":"C1"}],
+  "digitalSkills":["QGIS"],
+  "publications":[{"title":"Tidal streets (preprint)","year":2024,"authors":"Z. Kovač","reference":"https://example.org/preprint"}],
+  "customSections":[
+    {"title":"Research","entries":[
+      {"title":"Delta survey","start":"2024-02-29","links":["https://example.org/map?a=1&b=2"]},
+      {"title":"River atlas","description":"<p>Compared <strong>two</strong> basins.</p>"}
+    ]},
+    {"title":"Honours and awards","entries":[{"title":"Student map prize","start":"2024"}]},
+    {"title":"Volunteering","entries":[{"title":"Beach survey volunteer","start":"2022","end":"2023"}]}
+  ],
+  "sectionsOrder":["education-training","Research","work-experience","publication","Honours and awards","Volunteering","language","profile-skills"]
+}

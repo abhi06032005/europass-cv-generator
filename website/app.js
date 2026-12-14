@@ -1,0 +1,173 @@
+"use strict";
+// Importer observations adapted from Stefano Zeppieri, CC BY 4.0. See NOTICE.md.
+const $ = id => document.getElementById(id);
+const limit = 2 * 1024 * 1024;
+const xml = $("xml");
+const result = $("result");
+const save = $("save");
+const tips = [
+  $("tip").textContent,
+  "Attach both files in the same conversation. If Claude returns a text artifact, copy its entire XML into the checker below.",
+  "Attach the instructions and résumé if available. If Gemini cannot access the link, paste the guide directly. Ask for one XML code block if downloads are unavailable."
+];
+const tabs = [...document.querySelectorAll(".tips button")];
+tabs.forEach((button,i) => button.onclick = () => {
+  tabs.forEach(tab => tab.setAttribute("aria-pressed", String(tab === button)));
+  $("tip").textContent = tips[i];
+});
+$("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("prompt").textContent);
+    $("copymsg").textContent = "Copied. Paste it into your AI chat.";
+  } catch {
+    document.querySelector("details").open = true;
+    $("copymsg").textContent = "Select and copy the prompt below.";
+  }
+};
+function expect(ok, message) {
+  if (!ok) throw Error(message);
+}
+const ep = "http://www.europass.eu/1.0";
+const hr = "http://www.hr-xml.org/3";
+const oa = "http://www.openapplications.org/oagis/9";
+const eu = "http://www.europass_eures.eu/1.0";
+const all = (parent, name, ns=ep) => [...parent.getElementsByTagNameNS(ns,name)];
+const children = (parent,name,ns=ep) => [...parent.children].filter(n=>n.localName===name && n.namespaceURI===ns);
+const field = (p,k,ns) => children(p,k,ns)[0]?.textContent.trim() || "";
+function one(parent,name,ns) {
+  const nodes=children(parent,name,ns);
+  expect(nodes.length===1,"Expected one "+name+".");
+  return nodes[0];
+}
+function inspect(text) {
+  expect(text && new Blob([text]).size<=limit,"Choose or paste XML up to 2 MiB.");
+  expect(!/<!DOCTYPE|<!ENTITY|<\?(?!xml\s)/i.test(text),"Remove document types, processing instructions or entity declarations.");
+  const encoding=text.match(/^<\?xml\s+[^?]*encoding\s*=\s*["']([^"']+)/i)?.[1];
+  expect(!encoding || /^utf-8$/i.test(encoding),"Use UTF-8 encoding.");
+  const doc=new DOMParser().parseFromString(text,"application/xml");
+  expect(!doc.getElementsByTagName("parsererror").length,"Malformed XML. Check for missing tags, unescaped & or incomplete output.");
+  const root=doc.documentElement;
+  expect(root.localName==="Candidate" && root.namespaceURI===ep,"Expected a Europass Candidate document, including its namespace.");
+  one(root,"DocumentID",hr);
+  const person=one(root,"CandidatePerson");
+  const profile=one(root,"CandidateProfile");
+  for (const parent of [person,one(one(root,"CandidateSupplier"),"PersonContact")]) {
+    const name=one(parent,"PersonName");
+    expect(field(name,"GivenName",oa) && field(name,"FamilyName",hr),"Check both first and last name.");
+  }
+  expect("en bg hr cs da nl et fi fr de el hu is ga it lv lt mk mt no pl pt ro sr sk sl es sv tr uk me".split(" ").includes(profile.getAttribute("languageCode")),"Check the CV languageCode.");
+  for (const d of [...all(root,"FormattedDateTime",hr),...all(root,"BirthDate",hr),...all(root,"Year")]) {
+    const s=d.textContent;
+    const full=(s+"-01-01").slice(0,10);
+    const time=Date.parse(full);
+    expect(/^(?!0000)\d{4}(-\d\d){0,2}$/.test(s) && (d.localName!=="Year" || s.length===4) && Number.isFinite(time) && new Date(time).toISOString().startsWith(full),"Check dates for impossible days or invalid precision.");
+  }
+  for (const item of all(root,"Communication")) {
+    const code=field(item,"ChannelCode");
+    if (code==="Telephone") expect(/^[1-9]\d{0,2}$/.test(field(item,"CountryDialing")) &&
+      /^\d+$/.test(field(item,"DialNumber",oa)) && /^[a-z]{2}$/.test(field(item,"CountryCode")) &&
+      ["home","work","mobile","other"].includes(field(item,"UseCode")),"Check phone prefix, number, type and country.");
+    if (["Web","Email","Social Media"].includes(code)) one(item,"URI",oa);
+  }
+  for (const n of [...all(root,"Link","*"),...all(root,"URI","*")]) {
+    const url=n.textContent;
+    if (n.localName==="URI" && field(n.parentElement,"ChannelCode")==="Email") {
+      expect(/^[^:@\s/<>]+@[^:@\s/<>]+$/.test(url),"Check email syntax.");
+    } else {
+      let parsed;
+      try {parsed = new URL(url);} catch {}
+      expect(parsed && /^https?:\/\/[^/]/i.test(url) && !/[\s<>\\"]/.test(url) && !parsed.username && !parsed.password,"Only absolute HTTP or HTTPS links without credentials are supported.");
+    }
+  }
+  for (const name of ["ExecutiveSummary","Description","OccupationalSkillsCovered","FormattedPublicationDescription"]) {
+    for (const n of all(root,name,"*")) {
+      expect(!n.children.length && !n.textContent.replace(/<\/?(p|ul|ol|li|strong|em|br|b|i|span)\s*\/?>/gi,"").includes("<"),"Use escaped rich text without attributes. Keep links in Link fields.");
+    }
+  }
+  const skills=all(profile,"CompetencyName",hr).map(n=>n.textContent.trim().toLowerCase());
+  expect(!skills.includes("") && skills.length===new Set(skills).size,"Remove blank or duplicate digital skills.");
+  const sections = new Map();
+  const add=(key,title,count,custom=false)=>{if (count) sections.set(key,{title,count,custom});};
+  add("work-experience","Work experience",all(profile,"PositionHistory").length);
+  add("education-training","Education",all(profile,"EducationOrganizationAttendance").length);
+  add("profile-skills","Digital skills",skills.length);
+  add("driving-licence","Driving licence",all(profile,"License",eu).length);
+  add("publication","Publications",all(profile,"Publication").length);
+  add("language","Languages",all(person,"PrimaryLanguageCode").length+all(profile,"CompetencyID").length);
+  for (const [tag,title,ns] of [["PositionHistory","PositionTitle"],["Publication","Title"],["EducationDegree","DegreeName",hr]]) {
+    for (const item of all(profile,tag)) expect(field(item,title,ns),"Missing "+title+".");
+  }
+  for (const item of children(profile,"Others")) {
+    const title=field(item,"Title");
+    expect(title && field(one(item,"Other"),"Title"),"Each Others needs a heading and one titled entry.");
+    expect(!sections.has(title)||sections.get(title).custom,"A custom title conflicts with a standard key.");
+    add(title,title,1+(sections.get(title)?.count || 0),true);
+  }
+  const order=one(one(one(root,"RenderingInformation"),"Design"),"SectionsOrder");
+  const rows=["Personal information"];
+  if (field(profile,"ExecutiveSummary",hr)) rows.push("About me");
+  for (const section of children(order,"Section")) {
+    const key=field(section,"Title");
+    if(key==="personal-information") continue;
+    const row=sections.get(key);
+    expect(row && row.custom===["true","1"].includes(field(section,"Custom")),"Check the section order for duplicates, empty sections or incorrect custom flags.");
+    rows.push(row.title+" · "+row.count);
+    sections.delete(key);
+  }
+  expect(!sections.size,"Some sections are missing from SectionsOrder.");
+  return rows;
+}
+
+let version=0;
+function reset(message="Check your XML to see the sections and entry counts.",error=false) {
+  version++;
+  save.disabled=true;
+  result.textContent=message;
+  result.className=error?"error":"";
+  $("sections").replaceChildren();
+}
+function check() {
+  try {
+    const text=xml.value.trim().replace(/^\x60{3}(?:xml)?\s*([\s\S]*?)\s*\x60{3}$/i,"$1");
+    const rows=inspect(text);
+    reset("Basic checks passed. Review the preview before importing.");
+    for (const title of rows) {
+      const li=document.createElement("li");
+      li.textContent=title;
+      $("sections").append(li);
+    }
+    save.disabled=false;
+    return text;
+  } catch (error) { reset(error.message,true); }
+}
+xml.oninput=()=>reset();
+$("clear").onclick=()=>{xml.value="";reset();xml.focus();};
+$("check").onclick=check;
+$("demo").onclick=()=>{
+  if(xml.value.trim() && !confirm("Replace this XML with a fictional example?")) return;
+  xml.value=example;
+  check();
+};
+$("file").onchange=async event=>{
+  const file=event.target.files[0];
+  if (!file) return;
+  event.target.value="";
+  reset("Reading…");
+  const current=version;
+  if (file.size>limit) return reset("File exceeds 2 MiB.",true);
+  try {
+    const content=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+    if(current!==version) return;
+    xml.value=content;
+    check();
+  } catch { if(current===version) reset("Choose a UTF-8 XML file.",true); }
+};
+save.onclick=()=>{
+  const text=check();
+  if(!text) return;
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:"application/xml;charset=utf-8"}));
+  a.download="Europass-CV.xml";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
