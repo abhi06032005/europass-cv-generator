@@ -4,6 +4,7 @@ import re
 from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
+from unicodedata import normalize
 
 from lxml import etree as ET
 
@@ -12,6 +13,10 @@ MAX = 2 * 1024 * 1024
 NS = {None: "http://www.europass.eu/1.0", "hr": "http://www.hr-xml.org/3",
       "oa": "http://www.openapplications.org/oagis/9", "e": "http://www.europass_eures.eu/1.0"}
 LANG = "en bg hr cs da nl et fi fr de el hu is ga it lv lt mk mt no pl pt ro sr sk sl es sv tr uk me".split()
+TEMPLATES = ("Template1", "Template2", "Template3")
+RESERVED = set(("personal-information work-experience education-training language profile-skills driving-licence "
+                "publication membership social-or-political-activity conference-seminar recommendation projects "
+                "skills-assessment honour-award hobbies-interests creative-works volunteering certifications custom-section").split())
 SCHEMA = ET.XMLSchema(ET.parse(str(ROOT / "schema/europass-candidate.xsd")))
 SECTIONS = {
     "work-experience": "EmploymentHistory/EmployerHistory",
@@ -29,6 +34,14 @@ def items(node, path):
 
 def value(node, path):
     return (node.findtext(path, "", NS) or "").strip()
+
+
+def fold(s):
+    return normalize("NFC", s).strip().lower()
+
+
+def heading(s):
+    return re.sub(r"[\t\n\r ]+", " ", normalize("NFC", s).strip())
 
 
 def read(path):
@@ -83,6 +96,10 @@ def rules(root):
 
     profile = root.find("CandidateProfile", NS)
     check(profile.get("languageCode") in LANG, "Unknown profile language")
+    design = root.find("RenderingInformation/Design", NS)
+    check(value(design, "Template") in TEMPLATES, "Unsupported template; use Template1, Template2 or Template3")
+    for group in items(profile, "Skills/SkillsGroup"):
+        check(items(group, "PersonCompetency"), "Empty digital skill group")
     for path in ("Title", "PositionTitle", "hr:DegreeName", "hr:CompetencyName"):
         for node in items(root, ".//" + path):
             check((node.text or "").strip(), "Blank " + path)
@@ -143,12 +160,16 @@ def rules(root):
             check("<" not in plain and not len(node), "Unsupported rich text markup")
     seen = set()
     for skill in items(profile, "Skills//PersonCompetency"):
-        name = value(skill, "hr:CompetencyName").casefold()
+        name = fold(value(skill, "hr:CompetencyName"))
         check(value(skill, "hr:TaxonomyID") == "Digital_Skill" and name, "Invalid digital skill")
         check(name not in seen, "Duplicate skill")
         seen.add(name)
+    language_keys = set()
     for language in items(profile, "PersonQualifications/PersonCompetency"):
-        check(value(language, "CompetencyID") and value(language, "hr:TaxonomyID") == "language", "Invalid language")
+        code = value(language, "CompetencyID")
+        check(code and value(language, "hr:TaxonomyID") == "language", "Invalid language")
+        check(fold(code) not in language_keys, "Duplicate language assessment")
+        language_keys.add(fold(code))
         dims = [value(d, "hr:CompetencyDimensionTypeCode") for d in items(language, "e:CompetencyDimension")]
         allowed = {"CEF-Understanding-Listening", "CEF-Understanding-Reading", "CEF-Speaking-Interaction",
                    "CEF-Speaking-Production", "CEF-Writing-Production"}
@@ -163,10 +184,16 @@ def rules(root):
     custom = set()
     for section in items(profile, "Others"):
         check(len(items(section, "Other")) == 1, "Use one Other per Others")
-        custom.add(value(section, "Title"))
+        raw = section.findtext("Title", "", NS)
+        key = heading(raw)
+        check(raw == key, "Use a consistent custom heading without extra whitespace")
+        check(key not in RESERVED, "Custom title conflicts with a standard section key")
+        custom.add(key)
     listed = set()
     for section in items(root, "RenderingInformation/Design/SectionsOrder/Section"):
-        key = value(section, "Title")
+        raw = section.findtext("Title", "", NS)
+        key = heading(raw)
+        check(raw == key, "Use a consistent rendering heading without extra whitespace")
         check(key not in listed, "Duplicate rendering entry")
         listed.add(key)
         flag = value(section, "Custom") in ("true", "1")
