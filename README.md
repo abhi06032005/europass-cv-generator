@@ -6,6 +6,8 @@ Already have a résumé? Ask your AI assistant to convert it, then review it in 
 2. **Save the XML.** If your assistant returns text instead of a file, [download the offline checker](https://github.com/abhi06032005/europass-cv-generator/raw/refs/heads/main/website/europass-checker.html), open it in your browser, paste the whole XML, and select **Check XML → Download XML**.
 3. **Finish in the [official Europass editor](https://europa.eu/europass/eportfolio/screen/cv-editor?lang=en).** Choose **Start by uploading a Europass CV**, select the file, and check that all content appears. Choose your template and download the PDF.
 
+   ![Select the highlighted third option: Start by uploading a Europass CV](docs/europass-upload-highlighted.webp)
+
 ### Convert an existing CV (instant mode)
 
 ```text
