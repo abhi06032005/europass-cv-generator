@@ -2,6 +2,8 @@
 
 Already have a résumé? Ask your AI assistant to convert it, then review it in Europass instead of retyping your details.
 
+**Why use it?** Automate the repetitive middle step: turning your existing CV or AI chat into structured Europass data instead of manually filling every field. Keep the official editor for final review, template selection and PDF export. No GitHub account, cloning, installation or API key is needed to use the offline converter.
+
 1. **Get the [AI instructions](https://raw.githubusercontent.com/abhi06032005/europass-cv-generator/main/EUROPASS-AI.txt).** Attach the file and your résumé to a new chat, or paste both as text. Send the prompt below.
 2. **Generate and check the XML.** [Download the offline converter](https://github.com/abhi06032005/europass-cv-generator/raw/refs/heads/main/website/europass-checker.html), open it in your browser, paste or upload the AI’s JSON or XML, and choose **Check / convert → Download XML**. If XML has a known namespace mistake, choose **Repair known XML errors** and review the result. Your original input stays unchanged.
 3. **Finish in the [official Europass editor](https://europa.eu/europass/eportfolio/screen/cv-editor?lang=en).** Choose **Start by uploading a Europass CV**, select the file, and check that all content appears. Choose your template and download the PDF.
@@ -75,5 +77,11 @@ Check the downloaded XML in the [offline converter](https://github.com/abhi06032
 **Before relying on it:** The checker runs on your device, but anything you upload to an AI assistant is handled by that provider. Local validation does not prove official import, and free-tier capabilities differ. See the [compatibility and test record](docs/compatibility.md) for verified results and gaps.
 
 [Developer tools and native agent setup](docs/development.md) · [Engineering QA](docs/qa.md) · [Changelog](CHANGELOG.md) · [License and upstream attribution](NOTICE.md)
+
+### Feedback and support
+
+If something breaks, please [open an issue](https://github.com/abhi06032005/europass-cv-generator/issues) with the AI assistant used, the error message and the step that failed. Use fictional or anonymised data; do not post your personal CV publicly.
+
+If you find this project useful, a GitHub star would mean a lot.
 
 This independent project is not affiliated with or endorsed by the European Commission.
