@@ -11,6 +11,7 @@ Base: `50f7a18227aa9446c6533fd3e9aea100dc0143fc`. All sample résumés are ficti
 | QA-05 | Medium / existing XML | Edit a CV containing an extension. The CLI wrote the file then exited as failed on XSD. | Strict CLI leaves no output on XSD failure. Explicit manual-review output preserves extensions and never overwrites existing files. |
 | QA-06 | High / PDF recovery | A PDF with two simple Candidate streams was accepted and the first printed. The user cannot tell which CV was intended. | Reject ambiguity and report unsupported streams. Local PDF fixtures simulate attachments; no real editor export is claimed. |
 | QA-07 | Medium / onboarding | No confirmed Pages deployment; downloading an offline folder is awkward for students. | A checked-in one-file checker and a three-step README. Offline asset parity tested; browser CI checks guide download, XML preview/download and narrow viewport. |
+| QA-08 | Medium / Chromium mobile | GitHub Actions reproduced horizontal overflow at 375 px after opening the clipboard fallback. The revealed prompt contains an unbroken URL. | Allow the URL to wrap and the hero grid item to shrink. Retain the browser assertion. |
 
 ## Evidence
 

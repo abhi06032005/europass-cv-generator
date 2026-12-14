@@ -60,3 +60,7 @@ footer{padding:32px 0 48px}
 @media(max-width:850px){.hero,.panel,.steps{grid-template-columns:1fr;gap:24px}.art{width:min(430px,100%);margin:auto}.hero{padding:42px 0}.steps{gap:18px}article b{float:left;margin-right:12px}nav{gap:16px}nav a:not(.brand,.repo){display:none}section{padding:36px 0}}
 @media(max-width:490px){.brand{font-size:18px}.repo{font-size:13px;padding:5px 9px}.art{height:330px}.page{width:72%;left:16%;padding:6%}.spark{font-size:54px;left:2%}.mast{font-size:17px}.row{gap:7px}.row>*{font-size:14px;padding:11px 12px}.hero p{font-size:17px}.tips{padding:12px}.file{font-size:14px}.between label{padding:0}.between button{padding:6px}h1{font-size:11.3vw}}
 aside{max-height:510px}@media(max-width:490px){.art{height:368px}.file{bottom:0}}
+
+/* The clipboard fallback reveals a long raw URL; do not widen the page. */
+.hero > div{min-width:0}
+#prompt{overflow-wrap:anywhere}
