@@ -8,6 +8,7 @@
 <title>Europass CV Generator · CV conversion kit</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="example.js"></script>
+<script defer src="generator.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -20,7 +21,7 @@
 <p>Skip the retyping. Give your résumé and our instructions to your AI assistant, then finish your CV in the official Europass editor.</p>
 <div class="row"><a class="primary" href="../EUROPASS-AI.txt" download="EUROPASS-AI.txt">Get AI instructions <span>↓</span></a><button id="copy">Copy prompt <span>⧉</span></button></div>
 <div id="copymsg" role="status"></div>
-<details><summary>Read the prompt</summary><p id="prompt">Follow the attached EUROPASS-AI.txt. If missing, read https://raw.githubusercontent.com/abhi06032005/europass-cv-generator/main/EUROPASS-AI.txt or ask me to upload it. Convert my résumé faithfully into a complete Europass Candidate XML file. Ask once for essential gaps. Give me a downloadable .xml or one complete code block. Tell me which checks you actually ran.</p></details>
+<details><summary>Read the prompt</summary><p id="prompt">Follow the attached EUROPASS-AI.txt. If missing, read https://raw.githubusercontent.com/abhi06032005/europass-cv-generator/main/EUROPASS-AI.txt or ask me to upload it. Convert my résumé faithfully into cv-data.json using the generator-input format. Ask once for essential gaps. Give me a downloadable JSON file or one complete JSON code block. Tell me which checks you actually ran. I will convert it locally.</p></details>
 </div>
 <div class="art" aria-hidden="true">
 <div class="back"></div>
@@ -35,18 +36,18 @@
 <section id="guide"><small>01 / Getting started</small><h2>From résumé to PDF</h2>
 <div class="steps">
 <article><b>1</b><h3>Share your résumé</h3>Attach your résumé and EUROPASS-AI.txt in a new chat. Paste the prompt above.</article>
-<article><b>2</b><h3>Review the conversion</h3>Check dates and claims. Download the XML file, or paste the AI’s answer into the checker below.</article>
+<article><b>2</b><h3>Review the conversion</h3>Check dates and claims. Paste or upload the AI’s JSON (or XML) into the converter below, then download the checked XML.</article>
 <article><b>3</b><h3>Finish in Europass</h3>Choose “Start by uploading a Europass CV” in the <a class="editor" href="https://europa.eu/europass/eportfolio/screen/cv-editor?lang=en">official editor ↗</a>. Review, pick a template and download your PDF.</article>
 </div>
 <div class="tips"><div class="row"><button aria-pressed="true">ChatGPT</button><button aria-pressed="false">Claude</button><button aria-pressed="false">Gemini</button></div><p id="tip" aria-live="polite">Use the attachment menu if available. If you reach a file limit, paste the instructions and résumé text in the chat instead.</p></div>
 <p class="note">Free-tier features vary and remain unverified. Your AI provider handles what you upload under its own privacy policy. Remove sensitive details first.</p></section>
 <section id="checker"><small>02 / Local XML checker</small><h2>Check your CV file</h2>
-<p>Paste the XML or choose a file. This page processes it on your device. No uploads or analytics.</p>
+<p>Paste JSON to generate XML, or paste XML to check or repair it. Choose a local file instead if preferred. This page processes it on your device. No uploads or analytics.</p>
 <div class="panel"><div>
-<div class="row between"><label for="xml">Candidate XML</label><button id="demo">Try an example</button><button id="clear">Clear</button></div>
-<textarea id="xml" placeholder="Paste the full XML from your chat here…" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
-<input id="file" type="file" accept=".xml,text/xml,application/xml" aria-label="Open a local XML file">
-<div class="row"><button class="primary" id="check">Check XML</button><button disabled id="save">Download XML ↓</button></div>
+<div class="row between"><label for="xml">CV data (JSON or XML)</label><button id="demo">Try an example</button><button id="clear">Clear</button></div>
+<textarea id="xml" placeholder="Paste the complete JSON or XML from your chat here…" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+<input id="file" type="file" accept=".xml,.json,text/xml,application/xml,application/json" aria-label="Open a local CV data file">
+<div class="row"><button class="primary" id="check">Check / convert</button><button id="repair">Repair known XML errors</button><button disabled id="save">Download XML ↓</button></div>
 </div>
 <aside><h3>Section preview</h3><div id="result" role="status">Check your XML to see the sections and entry counts.</div><ol id="sections"></ol></aside></div>
 <p class="note">2 MiB maximum. This checks XML structure and common import mistakes. Full unofficial XSD validation is available in the repository. Only the official editor can confirm an import.</p>
