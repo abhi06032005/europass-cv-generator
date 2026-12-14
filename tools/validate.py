@@ -92,6 +92,9 @@ def rules(root):
                         ("Section", "Title"), ("SkillsGroup", "Title")]:
         for node in items(root, ".//" + path):
             check(value(node, field), "Missing title for " + path)
+    for tag in ("Others", "Other", "Publication", "Section", "SkillsGroup"):
+        for node in items(root, ".//" + tag):
+            check(len(items(node, "Title")) == 1, "Expected one title for " + tag)
     for path in ("hr:BirthDate", "hr:FormattedDateTime", "Year"):
         for node in items(root, ".//" + path):
             s = node.text or ""
@@ -108,6 +111,9 @@ def rules(root):
             a, b = [value(node, prefix + k + "Date/hr:FormattedDateTime") for k in ("Start", "End")]
             length = min(len(a), len(b))
             check(a[:length] <= b[:length], "Reversed dates")
+            check(not b or value(node, "Ongoing") not in ("true", "1"), "Ongoing education has end date")
+            for tag in (prefix + "StartDate", prefix + "EndDate", "Ongoing", "hr:CurrentIndicator"):
+                check(len(items(node, tag)) <= 1, "Duplicate date or status")
             check(not b or value(node, "hr:CurrentIndicator") not in ("true", "1"), "Current job has end date")
     for c in items(root, ".//Communication"):
         channel = value(c, "ChannelCode")
@@ -143,6 +149,10 @@ def rules(root):
         seen.add(name)
     for language in items(profile, "PersonQualifications/PersonCompetency"):
         check(value(language, "CompetencyID") and value(language, "hr:TaxonomyID") == "language", "Invalid language")
+        dims = [value(d, "hr:CompetencyDimensionTypeCode") for d in items(language, "e:CompetencyDimension")]
+        allowed = {"CEF-Understanding-Listening", "CEF-Understanding-Reading", "CEF-Speaking-Interaction",
+                   "CEF-Speaking-Production", "CEF-Writing-Production"}
+        check(set(dims) <= allowed and len(set(dims)) == len(dims), "Unknown or repeated CEFR dimension")
     for score in items(profile, ".//e:Score"):
         check(re.fullmatch("[ABC][12]", value(score, "hr:ScoreText")), "Invalid CEFR level")
     for code in items(profile, ".//EducationLevelCode"):

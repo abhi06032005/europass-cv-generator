@@ -14,6 +14,10 @@ with sync_playwright() as p:
     page.set_default_timeout(4000)
     page.goto(Path("dist/index.html").resolve().as_uri())
     page.screenshot(path="dist/home.png")
+    with page.expect_download() as guide:
+        page.click("a.primary")
+    assert guide.value.suggested_filename == "EUROPASS-AI.txt"
+    assert guide.value.path().read_text(encoding="utf-8") == Path("EUROPASS-AI.txt").read_text(encoding="utf-8")
     page.click("#demo")
     assert page.is_enabled("#save"), page.inner_text("#result")
     assert "Research · 2" in page.inner_text("#sections")
@@ -22,7 +26,12 @@ with sync_playwright() as p:
         page.click("#save")
     assert not validate(action.value.path().read_bytes())
     original = page.input_value("#xml")
-    for bad in ["<x>", "<!DOCTYPE test>"+original, original.replace("https://","javascript:"),
+    for bad in [original.replace("<Title>Delta survey", "<Title>Hidden</Title><Title>Delta survey"),
+                original.replace("CEF-Understanding-Reading","Unknown"), original.replace("2023-08","2023-04"),
+                original.replace("<Year>2024","<Year>2024-05"), original.replace("<Ongoing>false","<Ongoing>true"),
+                original.replace("<hr:CurrentIndicator>false","<hr:CurrentIndicator>true"),
+                original.replace(">C1<",">C3<"),
+                "<x>", "<!DOCTYPE test>"+original, original.replace("https://","javascript:"),
                 original.replace("2024-02-29","2023-02-29"), original.replace("44</CountryDialing>","</CountryDialing>")]:
         page.fill("#xml",bad)
         assert page.is_disabled("#save")

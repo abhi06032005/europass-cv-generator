@@ -1,5 +1,12 @@
 "use strict";
 // Importer observations adapted from Stefano Zeppieri, CC BY 4.0. See NOTICE.md.
+// A file:// link may open as plain text in Chrome. Use a same-page Blob
+// for offline downloads, preserving the ordinary link as a no-script fallback.
+if (location.protocol === "file:") {
+  document.querySelector("a.primary").href = URL.createObjectURL(
+    new Blob([portableGuide], {type:"text/plain;charset=utf-8"})
+  );
+}
 const $ = id => document.getElementById(id);
 const limit = 2 * 1024 * 1024;
 const xml = $("xml");
@@ -58,9 +65,40 @@ function inspect(text) {
   expect("en bg hr cs da nl et fi fr de el hu is ga it lv lt mk mt no pl pt ro sr sk sl es sv tr uk me".split(" ").includes(profile.getAttribute("languageCode")),"Check the CV languageCode.");
   for (const d of [...all(root,"FormattedDateTime",hr),...all(root,"BirthDate",hr),...all(root,"Year")]) {
     const s=d.textContent;
+    if (d.localName==="Year") expect(/^\d{4}$/.test(s),"Use a four-digit publication year.");
     const full=(s+"-01-01").slice(0,10);
     const time=Date.parse(full);
     expect(/^(?!0000)\d{4}(-\d\d){0,2}$/.test(s) && (d.localName!=="Year" || s.length===4) && Number.isFinite(time) && new Date(time).toISOString().startsWith(full),"Check dates for impossible days or invalid precision.");
+  }
+  for (const tag of ["Others","Other","Publication","Section","SkillsGroup"]) {
+    for (const item of all(root,tag))
+      expect(one(item,"Title").textContent.trim(),"Use one nonblank title for each "+tag+".");
+  }
+  for (const [tag,ns,status,flagNS] of [["AttendancePeriod",ep,"Ongoing",ep],["EmploymentPeriod",eu,"CurrentIndicator",hr],["Date",ep]]) {
+    for (const period of all(profile,tag,ns)) {
+      const [start,end]=["StartDate","EndDate"].map(k=>{
+        const wrappers=children(period,k,ns);
+        expect(wrappers.length<=1,"Remove repeated "+k+".");
+        return wrappers.length ? one(wrappers[0],"FormattedDateTime",hr).textContent : "";
+      });
+      const width=Math.min(start.length,end.length);
+      expect(start.slice(0,width)<=end.slice(0,width),"An end date is earlier than its start date.");
+      if (status) {
+        const flag=field(period,status,flagNS);
+        expect(children(period,status,flagNS).length<=1 && ["","true","false","0","1"].includes(flag),"Check the ongoing status.");
+        expect(!end || !["true","1"].includes(flag),"An ongoing entry has an end date. Put expected dates in the description.");
+      }
+    }
+  }
+  const allowed=["CEF-Understanding-Listening","CEF-Understanding-Reading","CEF-Speaking-Interaction","CEF-Speaking-Production","CEF-Writing-Production"];
+  for (const language of all(profile,"PersonQualifications").flatMap(q=>children(q,"PersonCompetency"))) {
+    const seen=new Set();
+    for (const d of children(language,"CompetencyDimension",eu)) {
+      const key=field(d,"CompetencyDimensionTypeCode",hr);
+      expect(allowed.includes(key) && !seen.has(key),"Check for missing, repeated or unknown language assessments.");
+      seen.add(key);
+      expect(/^[ABC][12]$/.test(field(one(d,"Score",eu),"ScoreText",hr)),"Use a language level from A1 to C2.");
+    }
   }
   for (const item of all(root,"Communication")) {
     const code=field(item,"ChannelCode");

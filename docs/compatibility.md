@@ -11,9 +11,9 @@ The browser showed signed-out ChatGPT and Gemini and a Claude sign-in page. No c
 
 ## What ran locally
 
-- Node 24, Python 3.13 and lxml 6.1 on Windows. All 12 automated test methods passed. Fixtures include education only, internships, a scholarship application, missing optional fields, Unicode and multilingual text, date precision, HTML, query parameters, repeated custom records, duplicate skills, unsafe input, a 300-publication CV, explicit edits and simulated attachment recovery.
+- Node 24, Python 3.13 and lxml 6.1 on Windows. All 15 automated test methods passed. Fixtures include education only, internships, a scholarship application, missing optional fields, Unicode and multilingual text, date precision, HTML, query parameters, repeated custom records, duplicate skills, unsafe input, a 300-publication CV, explicit edits and simulated attachment recovery.
 - The test for natural language uses a manually translated edit request. The embedded PDF test uses a synthetic stream. No chatbot comprehension, real PDF export or prompt-injection resistance is established by those tests.
-- Chrome browser test passed for example, file input, pasted XML with fences, invalid data, section preview, XML download and local revalidation. No HTTP requests were observed in that offline test. The browser itself only performs basic checks.
+- Chrome browser test passed for example, file input, pasted XML with fences, invalid data, section preview, XML download and local revalidation. No HTTP requests were observed in that offline test. The browser itself only performs basic checks. The later offline guide download change was recorded for the walkthrough and has a new browser assertion that has not yet been run.
 
 ## Official verification
 

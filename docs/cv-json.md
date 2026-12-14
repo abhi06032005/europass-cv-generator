@@ -75,6 +75,6 @@ importer rejects or flags them.
 
 ## Copilot changes
 
-Supply a nonblank qualification for each education item, a title for each position and publication, and a heading and nonempty titled entries for each custom section. Use an explicit boolean for current or ongoing status. Unknown status is omitted if an end date is also absent. For ambiguous or unrecognised phone prefixes including +1, use the object form with country. Enter IDs, grades and phone digits as strings to preserve their formatting.
+Supply a nonblank qualification for each education item, a title for each position and publication, and a heading and nonempty titled entries for each custom section. Use an explicit boolean for current or ongoing status. For ongoing education leave end empty and preserve the expected graduation date in the description. Unknown status is omitted if an end date is also absent. For ambiguous or unrecognised phone prefixes including +1, use the object form with country. Enter IDs, grades and phone digits as strings to preserve their formatting.
 
 Use exact custom titles alongside standard keys in sectionsOrder. Omitted populated headings are appended. Unknown keys fail. A work item may also have a link. Use absolute HTTP(S) URLs with no embedded credentials. For rich text use attribute-free p, ul, ol, li, strong, em, br, b, i or span. Run the offline validator after generating, since warnings and schema failures may still require correction.

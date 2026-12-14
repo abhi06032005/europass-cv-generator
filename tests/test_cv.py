@@ -33,6 +33,9 @@ class Tests(unittest.TestCase):
     def test_portable(self):
         guide = (ROOT / "EUROPASS-AI.txt").read_bytes()
         self.assertEqual(guide, (ROOT / "EUROPASS-AI.md").read_bytes())
+        bundle = (ROOT / "website/example.js").read_text(encoding="utf8")
+        self.assertEqual(json.loads(bundle.split("const portableGuide = ")[1].strip()[:-1]),
+                         (ROOT / "EUROPASS-AI.txt").read_text(encoding="utf8"))
         sample = guide.split(b"~~~xml")[1].split(b"~~~")[0].strip()
         self.assertFalse(validate(sample))
         self.assertEqual(texts(parse(sample), "Other/Title"), texts(parse(XML), "Other/Title"))
@@ -113,6 +116,33 @@ class Tests(unittest.TestCase):
                 build("student", **changes)
         self.assertEqual(texts(parse(build("student", digitalSkills=["Git","git "])), "hr:CompetencyName"), ["Git"])
         self.assertFalse(texts(parse(build("student",workExperience=[{"title":"Intern"}])), "hr:CurrentIndicator"))
+
+    def test_ambiguous_imports(self):
+        for before, after in [
+            (b"<Title>Delta survey", b"<Title>Hidden</Title><Title>Delta survey"),
+            (b"CEF-Understanding-Reading", b"Unknown"),
+            (b"<Ongoing>false", b"<Ongoing>true"),
+            (b"2023-08", b"2023-04"),
+            (b"<Year>2024", b"<Year>2024-05"),
+            (b"<hr:CurrentIndicator>false", b"<hr:CurrentIndicator>true"),
+        ]:
+            with self.subTest(before=before):
+                self.assertTrue(validate(XML.replace(before,after)))
+        with self.assertRaises(subprocess.CalledProcessError):
+            build("student",education=[{"qualification":"BA","ongoing":True,"end":"2026"}])
+
+    def test_partial_date_precision(self):
+        for start, end in [("2024", "2024-02"), ("2024-12", "2024"), ("2024-02-29", "2024-02-29")]:
+            data = build("student",education=[{"qualification":"BA","start":start,"end":end}])
+            self.assertEqual(validate(data), [])
+            self.assertEqual(texts(parse(data), "hr:FormattedDateTime"), [start, end])
+
+    def test_duplicate_language_assessment(self):
+        from copy import deepcopy
+        root = parse(XML)
+        dim = items(root, ".//e:CompetencyDimension")[0]
+        dim.getparent().append(deepcopy(dim))
+        self.assertIn("Unknown or repeated CEFR dimension", validate(ET.tostring(root)))
 
     def test_long(self):
         titles = [f"Field survey {i}" for i in range(300)]

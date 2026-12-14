@@ -177,6 +177,7 @@ function work(cv) {
 function education(cv) {
   return el("EducationHistory", (cv.education ?? []).map((e, i) => {
     if (e.ongoing != null && typeof e.ongoing !== "boolean") throw Error("Use a boolean for ongoing");
+    if (e.ongoing && e.end) throw Error("Use an expected date in the description for ongoing education");
     const start = date(e.start, `education[${i}].start`);
     const end = date(e.end, `education[${i}].end`);
     if (e.eqf !== undefined && e.eqf !== null && !(Number(e.eqf) >= 1 && Number(e.eqf) <= 8)) warn(`education[${i}].eqf must be 1..8`);
