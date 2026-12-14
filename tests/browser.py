@@ -1,12 +1,13 @@
 """Optional local browser integration test. Run from repo root after npm run site."""
 from pathlib import Path
 import sys
+import os
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from validate import validate
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome")
+    browser = p.chromium.launch(executable_path=os.environ["CHROMIUM_EXECUTABLE"]) if "CHROMIUM_EXECUTABLE" in os.environ else p.chromium.launch()
     page = browser.new_page(viewport={"width":1280,"height":850})
     errors, requests = [], []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -32,7 +33,8 @@ with sync_playwright() as p:
                 original.replace("<hr:CurrentIndicator>false","<hr:CurrentIndicator>true"),
                 original.replace(">C1<",">C3<"),
                 "<x>", "<!DOCTYPE test>"+original, original.replace("https://","javascript:"),
-                original.replace("2024-02-29","2023-02-29"), original.replace("44</CountryDialing>","</CountryDialing>")]:
+                original.replace("2024-02-29","2023-02-29"), original.replace("44</CountryDialing>","</CountryDialing>"),
+                original.replace("Template1","Template999"), original.replace("<Title>Research","<Title> Research")]:
         page.fill("#xml",bad)
         assert page.is_disabled("#save")
         page.click("#check")
@@ -50,6 +52,18 @@ with sync_playwright() as p:
     page.set_viewport_size({"width":375,"height":770})
     page.screenshot(path="dist/phone.png")
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    for viewport in [{"width":1280,"height":850}, {"width":375,"height":770}]:
+        page.set_viewport_size(viewport)
+        page.goto(Path("website/europass-checker.html").resolve().as_uri())
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        with page.expect_download() as standalone:
+            page.click("a.primary")
+        assert standalone.value.path().read_bytes() == Path("EUROPASS-AI.txt").read_bytes()
+        page.click("#demo")
+        assert page.is_enabled("#save"), page.inner_text("#result")
+        with page.expect_download() as standalone_xml:
+            page.click("#save")
+        assert not validate(standalone_xml.value.path().read_bytes())
     assert not errors and not requests, (errors,requests)
     print("Browser checks passed")
     browser.close()

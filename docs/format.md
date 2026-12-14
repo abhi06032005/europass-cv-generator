@@ -1,4 +1,4 @@
-> Based on europass-cv by Stefano Zeppieri (2026), CC BY 4.0. Copilot changes in NOTICE.md. Historical upstream reference. Copilot does not ship the online checker.
+> Based on europass-cv by Stefano Zeppieri (2026), CC BY 4.0. Modifications are documented in NOTICE.md. Historical upstream reference. This project uses an offline checker.
 
 # The Candidate document, element by element
 

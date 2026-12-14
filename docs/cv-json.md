@@ -1,4 +1,4 @@
-> Based on europass-cv by Stefano Zeppieri (2026), CC BY 4.0. Copilot changes in NOTICE.md. Historical upstream reference. Copilot does not ship the online checker.
+> Based on europass-cv by Stefano Zeppieri (2026), CC BY 4.0. Modifications are documented in NOTICE.md. Historical upstream reference. This project uses an offline checker.
 
 # The JSON input of `tools/build-cv.mjs`
 
@@ -67,14 +67,16 @@ optional except `person.givenName` and `person.familyName`. See
 }
 ```
 
-Values outside the codified lists (social media types, telephone types,
-driving licence categories, NACE letters, CEFR levels, EQF levels) produce a
-warning on stderr: the file still imports, but the editor flags the field.
-Impossible dates and blank custom entry titles are errors, because the
-importer rejects or flags them.
+Unknown fields, invalid types, blank supplied strings and unsupported coded values
+are rejected with the input path. Optional arrays can be omitted or empty,
+except custom entry lists and named skill groups. Optional dates and current
+or ongoing flags may be null when unknown. Use a supported template name
+(Template1, Template2 or Template3) and an actual boolean for page numbers.
+If only unrecognised design details are supplied, prefer default styling and
+pick a layout in the Europass editor.
 
-## Copilot changes
+## Input validation
 
 Supply a nonblank qualification for each education item, a title for each position and publication, and a heading and nonempty titled entries for each custom section. Use an explicit boolean for current or ongoing status. For ongoing education leave end empty and preserve the expected graduation date in the description. Unknown status is omitted if an end date is also absent. For ambiguous or unrecognised phone prefixes including +1, use the object form with country. Enter IDs, grades and phone digits as strings to preserve their formatting.
 
-Use exact custom titles alongside standard keys in sectionsOrder. Omitted populated headings are appended. Unknown keys fail. A work item may also have a link. Use absolute HTTP(S) URLs with no embedded credentials. For rich text use attribute-free p, ul, ol, li, strong, em, br, b, i or span. Run the offline validator after generating, since warnings and schema failures may still require correction.
+Custom headings are normalized to NFC, trimmed, and consecutive ASCII whitespace collapses to one space; case variants remain distinct. Exact standard keys are reserved. Use custom titles alongside standard keys in sectionsOrder. Omitted populated headings are appended. Unknown keys fail. A work item may also have a link. Use absolute HTTP(S) URLs with no embedded credentials. For rich text use attribute-free p, ul, ol, li, strong, em, br, b, i or span. Run the offline validator after generating, because the offline generator checks input but does not run the unofficial XSD. Local checks do not establish official compatibility.

@@ -40,6 +40,9 @@ const oa = "http://www.openapplications.org/oagis/9";
 const eu = "http://www.europass_eures.eu/1.0";
 const all = (parent, name, ns=ep) => [...parent.getElementsByTagNameNS(ns,name)];
 const children = (parent,name,ns=ep) => [...parent.children].filter(n=>n.localName===name && n.namespaceURI===ns);
+const heading = s => s.normalize("NFC").trim().replace(/[\t\n\r ]+/g," ");
+const fold = s => s.normalize("NFC").trim().toLowerCase();
+const reserved = new Set("personal-information work-experience education-training language profile-skills driving-licence publication membership social-or-political-activity conference-seminar recommendation projects skills-assessment honour-award hobbies-interests creative-works volunteering certifications custom-section".split(" "));
 const field = (p,k,ns) => children(p,k,ns)[0]?.textContent.trim() || "";
 function one(parent,name,ns) {
   const nodes=children(parent,name,ns);
@@ -91,7 +94,11 @@ function inspect(text) {
     }
   }
   const allowed=["CEF-Understanding-Listening","CEF-Understanding-Reading","CEF-Speaking-Interaction","CEF-Speaking-Production","CEF-Writing-Production"];
+  const languageKeys = new Set();
   for (const language of all(profile,"PersonQualifications").flatMap(q=>children(q,"PersonCompetency"))) {
+    const code = fold(field(language,"CompetencyID"));
+    expect(code && field(language,"TaxonomyID",hr)==="language" && !languageKeys.has(code),"Check for missing or duplicate language assessments.");
+    languageKeys.add(code);
     const seen=new Set();
     for (const d of children(language,"CompetencyDimension",eu)) {
       const key=field(d,"CompetencyDimensionTypeCode",hr);
@@ -122,7 +129,8 @@ function inspect(text) {
       expect(!n.children.length && !n.textContent.replace(/<\/?(p|ul|ol|li|strong|em|br|b|i|span)\s*\/?>/gi,"").includes("<"),"Use escaped rich text without attributes. Keep links in Link fields.");
     }
   }
-  const skills=all(profile,"CompetencyName",hr).map(n=>n.textContent.trim().toLowerCase());
+  const skills=all(profile,"CompetencyName",hr).map(n=>fold(n.textContent));
+  for (const group of all(profile,"SkillsGroup")) expect(children(group,"PersonCompetency").length,"Remove empty digital skill groups.");
   expect(!skills.includes("") && skills.length===new Set(skills).size,"Remove blank or duplicate digital skills.");
   const sections = new Map();
   const add=(key,title,count,custom=false)=>{if (count) sections.set(key,{title,count,custom});};
@@ -136,17 +144,26 @@ function inspect(text) {
     for (const item of all(profile,tag)) expect(field(item,title,ns),"Missing "+title+".");
   }
   for (const item of children(profile,"Others")) {
-    const title=field(item,"Title");
+    const raw=one(item,"Title").textContent, title=heading(raw);
+    expect(raw===title && !reserved.has(title),"Use a consistent custom heading, not a reserved section key.");
     expect(title && field(one(item,"Other"),"Title"),"Each Others needs a heading and one titled entry.");
     expect(!sections.has(title)||sections.get(title).custom,"A custom title conflicts with a standard key.");
     add(title,title,1+(sections.get(title)?.count || 0),true);
   }
-  const order=one(one(one(root,"RenderingInformation"),"Design"),"SectionsOrder");
+  const design=one(one(root,"RenderingInformation"),"Design");
+  expect(["Template1","Template2","Template3"].includes(field(design,"Template")),"Use Template1, Template2 or Template3.");
+  const order=one(design,"SectionsOrder");
+  const ordered=new Set();
   const rows=["Personal information"];
   if (field(profile,"ExecutiveSummary",hr)) rows.push("About me");
   for (const section of children(order,"Section")) {
-    const key=field(section,"Title");
-    if(key==="personal-information") continue;
+    const raw=one(section,"Title").textContent, key=heading(raw);
+    expect(raw===key && !ordered.has(key),"Use one rendering entry per heading, without extra whitespace.");
+    ordered.add(key);
+    if(key==="personal-information") {
+      expect(!["true","1"].includes(field(section,"Custom")),"Personal information is not a custom section.");
+      continue;
+    }
     const row=sections.get(key);
     expect(row && row.custom===["true","1"].includes(field(section,"Custom")),"Check the section order for duplicates, empty sections or incorrect custom flags.");
     rows.push(row.title+" · "+row.count);

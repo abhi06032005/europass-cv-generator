@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Based on europass-cv by Stefano Zeppieri (2026), CC BY 4.0. Copilot changes in NOTICE.md.
+// Based on europass-cv by Stefano Zeppieri (2026), CC BY 4.0. Modifications are documented in NOTICE.md.
 /**
  * Build a Europass Candidate XML from a plain JSON description of a CV.
  *
@@ -13,9 +13,11 @@
  * No dependencies. Node 20 or later.
  */
 import { pathToFileURL } from "node:url";
-import { readFileSync, writeFileSync, statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
+import {saveNew} from "./save-new.mjs";
+import {checkShape, cvDate as date, fold, heading, RESERVED} from "./cv-input.mjs";
 
-const SOCIAL = ["facebook", "twitter", "instagram", "linkedin", "youtube", "pinterest", "tumblr"];
+const SOCIAL = ["facebook", "twitter", "instagram", "linkedin", "youtube", "pinterest", "tumblr", "other"];
 const PHONE_TYPES = ["home", "work", "mobile", "other"];
 const LICENCES = ["AM", "A1", "A2", "A", "B1", "B", "BE", "C1", "C1E", "C", "CE", "D1", "D1E", "D", "DE"];
 const NACE = [..."ABCDEFGHIJKLMNOPQRSTU", "NS"];
@@ -81,18 +83,6 @@ const html = (text) => {
 const list = (items) => (items?.length ? `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : "");
 
 /* ---------- dates ---------- */
-function date(v, what) {
-  if (v === undefined || v === null || v === "") return null;
-  const s = String(v).trim();
-  const m = s.match(/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/);
-  if (!m || m[1] === "0000") throw new Error(`${what}: date "${s}" must be YYYY, YYYY-MM or YYYY-MM-DD`);
-  const [, y, mo, d] = m;
-  if (mo && (Number(mo) < 1 || Number(mo) > 12)) throw new Error(`${what}: month out of range in "${s}"`);
-  if (d && new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d))).getUTCDate() !== Number(d)) {
-    throw new Error(`${what}: "${s}" is not a real date (the importer rejects the whole file)`);
-  }
-  return s;
-}
 const dated = (wrapper, v) => el(wrapper, el("hr:FormattedDateTime", v));
 
 /* ---------- phone ---------- */
@@ -191,6 +181,7 @@ function education(cv) {
         e.fieldOfStudy && el("FieldOfStudy", attr({ typeCode: "URI" }), el("MainFieldOfStudy", el("ProgramConcentration", e.fieldOfStudy))),
         e.grade != null && el("FinalGrade", el("hr:ScoreText", String(e.grade))),
         e.thesis && el("Thesis", e.thesis),
+        e.nationalClassification && el("NationalClassification", e.nationalClassification),
         e.credits && el("CreditType", e.creditType ?? "ECTS"),
         e.credits && el("NumberOfCredit", String(e.credits)),
       ),
@@ -220,13 +211,21 @@ function languages(cv) {
 function skills(cv) {
   const seen = new Set();
   const one = (s) => {
-    const k = String(s).trim().toLowerCase();
-    if (!k || seen.has(k)) { if (k) warn(`digital skill "${s}" repeated: dropped (the importer requires distinct values)`); return null; }
+    const k = fold(s);
+    if (!k || seen.has(k)) { if (k) warn("Repeated digital skill omitted; first spelling preserved."); return null; }
     seen.add(k);
     return el("PersonCompetency", el("hr:TaxonomyID", "Digital_Skill"), el("hr:CompetencyName", String(s).trim()));
   };
-  const flat = (cv.digitalSkills ?? []).filter((s) => typeof s === "string").map(one);
-  const groups = (cv.digitalSkills ?? []).filter((s) => typeof s === "object").map((g) => el("SkillsGroup", el("Title", g.title), (g.skills ?? []).map(one)));
+  const flat = [], groups = [];
+  for (const skill of cv.digitalSkills ?? []) {
+    if (typeof skill === "string") {
+      const item = one(skill);
+      if (item) flat.push(item);
+    } else {
+      const items = skill.skills.map(one).filter(Boolean);
+      if (items.length) groups.push(el("SkillsGroup", el("Title", skill.title), items));
+    }
+  }
   return el("Skills", flat, groups);
 }
 
@@ -241,11 +240,11 @@ function licences(cv) {
 function custom(cv) {
   return (cv.customSections ?? []).flatMap((s, i) => (s.entries ?? []).map((e, j) => {
     if (!e.title || !String(e.title).trim()) throw new Error(`customSections[${i}].entries[${j}]: title is required (the editor flags blank titles)`);
-    return el("Others", el("Title", s.title),
+    return el("Others", el("Title", heading(s.title)),
       el("Other", el("Title", e.title),
         (e.start || e.end) && el("Date", e.start && dated("StartDate", date(e.start, "custom entry start")), e.end && dated("EndDate", date(e.end, "custom entry end"))),
         e.description && el("Description", html(e.description)),
-        (e.links ?? []).map((l) => el("Link", l)),
+        [...new Set(e.links ?? [])].map((l) => el("Link", l)),
       ));
   }));
 }
@@ -259,29 +258,27 @@ function publications(cv) {
   )));
 }
 
-function sectionsOrder(cv) {
+function sectionsOrder(cv, skillsNode) {
   const s = [];
   if (cv.workExperience?.length) s.push("work-experience");
   if (cv.education?.length) s.push("education-training");
   if (cv.languages?.length || cv.person?.motherTongues?.length || cv.person?.motherTongue) s.push("language");
-  if (cv.digitalSkills?.length) s.push("profile-skills");
+  if (skillsNode.children.length) s.push("profile-skills");
   if (cv.drivingLicences?.length) s.push("driving-licence");
   if (cv.publications?.length) s.push("publication");
-  const custom = new Set((cv.customSections ?? []).filter(x=>x.entries?.length).map(x=>x.title));
+  const custom = new Set((cv.customSections ?? []).filter(x=>x.entries?.length).map(x=>heading(x.title)));
   for (const title of custom) {
-    if (!title?.trim() || s.includes(title)) throw Error("Empty or ambiguous custom heading");
+    if (!title || RESERVED.has(title)) throw Error("Empty or ambiguous custom heading");
     s.push(title);
   }
-  const order = [...new Set([...(cv.sectionsOrder ?? []), ...s])];
+  const order = [...new Set([...(cv.sectionsOrder ?? []).map(heading), ...s])];
   if (order.some(x=>!s.includes(x))) throw Error("Unknown section in sectionsOrder");
   return order.map(x=>el("Section", el("Title", x), custom.has(x) && el("Custom","true")));
 }
 
 export function buildCandidate(cv) {
   warnings.length = 0;
-  for (const p of cv.publications ?? []) if (!p.title?.trim()) throw Error("Missing publication title");
-  for (const w of cv.workExperience ?? []) if (!w.title?.trim()) throw Error("Missing position title");
-  for (const e of cv.education ?? []) if (!e.qualification?.trim()) throw Error("Missing qualification");
+  checkShape(cv, "cv");
   const scheme = cv.schemeId ?? "europass-cv";
   const lang = cv.language ?? "en";
   if (!"en bg hr cs da nl et fi fr de el hu is ga it lv lt mk mt no pl pt ro sr sk sl es sv tr uk me".split(" ").includes(lang))
@@ -289,12 +286,24 @@ export function buildCandidate(cv) {
   for (const s of cv.customSections ?? []) if (!s.entries?.length) throw Error("Custom section needs entries");
   const p = cv.person ?? {};
   const t = cv.template ?? {};
-  for (const x of [...(cv.workExperience ?? []), ...(cv.education ?? []), ...(cv.customSections ?? []).flatMap(s=>s.entries)]) {
-    if (x.start && x.end) {
-      const width = Math.min(String(x.start).length, String(x.end).length);
-      if (String(x.start).slice(0,width)>String(x.end).slice(0,width)) throw Error("Reversed dates");
-    }
-  }
+  const period = (x, path) => {
+    const a = date(x.start, path + ".start"), b = date(x.end, path + ".end");
+    const width = Math.min(a?.length ?? 0, b?.length ?? 0);
+    if (width && a.slice(0, width) > b.slice(0, width)) throw Error(path + ": reversed dates");
+  };
+  for (const key of ["workExperience", "education"]) (cv[key] ?? []).forEach((x,i) => period(x, key + "[" + i + "]"));
+  (cv.customSections ?? []).forEach((group,i) => group.entries.forEach((entry,j) =>
+    period(entry, `customSections[${i}].entries[${j}]`)));
+  const seenLanguages = new Set();
+  (cv.languages ?? []).forEach((l,i) => {
+    const key = fold(l.code ?? l.label);
+    if (seenLanguages.has(key)) throw Error(`cv.languages[${i}]: duplicate language assessment; combine the dimensions`);
+    seenLanguages.add(key);
+  });
+  (cv.education ?? []).forEach((e,i) => {
+    if (e.creditType && !e.credits) throw Error(`cv.education[${i}].creditType: provide credits too`);
+  });
+  const skillsNode = skills(cv);
   const doc = el("Candidate", attr({
     "xsi:schemaLocation": "http://www.europass.eu/1.0 Candidate.xsd",
     xmlns: "http://www.europass.eu/1.0",
@@ -316,14 +325,14 @@ export function buildCandidate(cv) {
       el("hr:ID", attr({ schemeID: scheme, schemeName: "CandidateProfileID", schemeAgencyName: "EUROPASS", schemeVersionID: "1.0" }), cv.id ?? ""),
       cv.summary && el("hr:ExecutiveSummary", html(cv.summary)),
       work(cv), education(cv), licences(cv), el("Certifications"), publications(cv), languages(cv),
-      el("EmploymentReferences"), el("CreativeWorks"), el("Projects"), el("SocialAndPoliticalActivities"), skills(cv),
+      el("EmploymentReferences"), el("CreativeWorks"), el("Projects"), el("SocialAndPoliticalActivities"), skillsNode,
       el("NetworksAndMemberships"), el("ConferencesAndSeminars"), el("VoluntaryWorks"), el("CourseCertifications"),
       custom(cv),
     ),
     el("RenderingInformation", el("Design",
       el("Template", t.name ?? "Template1"), el("Color", t.color ?? "Default"), el("FontSize", t.fontSize ?? "Medium"),
       el("Logo", t.logo ?? "FirstPage"), el("PageNumbers", t.pageNumbers === false ? "false" : "true"),
-      el("SectionsOrder", sectionsOrder(cv)),
+      el("SectionsOrder", sectionsOrder(cv, skillsNode)),
     )),
   );
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` + write(doc);
@@ -332,13 +341,13 @@ export function buildCandidate(cv) {
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
   const file = process.argv[2];
-  if (!file) { console.error("usage: node tools/build-cv.mjs cv.json > cv.xml"); process.exit(2); }
+  if (!file) { console.error("usage: node tools/build-cv.mjs cv.json [new-output.xml]"); process.exit(2); }
   try {
     if (statSync(file).size > 2097152) throw Error("JSON exceeds 2 MiB");
     const xml = buildCandidate(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(readFileSync(file))));
     if (Buffer.byteLength(xml) >= 2097152) throw Error("XML exceeds 2 MiB");
     for (const w of warnings) console.error(`warning: ${w}`);
-    if (process.argv[3]) writeFileSync(process.argv[3],xml+"\n",{flag:"wx"});
+    if (process.argv[3]) saveNew(process.argv[3],xml+"\n");
     else process.stdout.write(xml + "\n");
   } catch (e) {
     console.error(`error: ${e.message}`);

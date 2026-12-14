@@ -1,5 +1,5 @@
 {
-  "name":"europass-copilot","private":true,"version":"0.1.0","type":"module",
+  "name":"europass-cv-generator","private":true,"version":"0.1.0","type":"module",
   "license":"CC-BY-4.0","engines":{"node":">=20"},
   "scripts":{
     "build":"node tools/build-cv.mjs",

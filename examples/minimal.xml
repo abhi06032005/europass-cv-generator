@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <!-- The smallest CV that imports with visible sections: one job, one degree, one language. Fictional person. -->
-<!-- Based on europass-cv by Stefano Zeppieri (2026), CC BY 4.0. Copilot changes in NOTICE.md. -->
+<!-- Based on europass-cv by Stefano Zeppieri (2026), CC BY 4.0. Modifications are documented in NOTICE.md. -->
 <Candidate xsi:schemaLocation="http://www.europass.eu/1.0 Candidate.xsd"
            xmlns="http://www.europass.eu/1.0"
            xmlns:oa="http://www.openapplications.org/oagis/9"
