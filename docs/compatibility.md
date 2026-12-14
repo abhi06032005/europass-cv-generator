@@ -22,3 +22,7 @@ The [editor](https://europa.eu/europass/eportfolio/screen/cv-editor?lang=en) dis
 To repeat the manual test, use [only the fictional fixture](../examples/erasmus.xml). Choose “Start by uploading a Europass CV” and select the file. Check Zoë Kovač, 84/100, 2023-06 to 2023-08, preprint status, both Research records, the 2024-02-29 date, both query parameters in the map URL, award, volunteering, two languages and QGIS. Verify education precedes research and research precedes work. Edit one title, change template, export a PDF and extract its attachment. Compare the same values and the requested edit. Record any missing section, date precision or inactive hyperlink.
 
 For each assistant, start a fresh chat with the platform prompt, test link and attachment separately, then repeat using the fictional resume in examples/student.json as text. Record the date, tier, model if known, capabilities, losses and fallback in the matrix. Never use real CVs in public tests.
+
+## Current review branch
+
+See [the QA register](qa.md) for this branch’s local results and outstanding gates. The official guest editor listed Europass XML and Europass PDF with XML (20 MB); the browser did not provide a working file chooser to complete the test. No new real editor imports, exported-PDF round trips or verified free-tier chatbot runs are claimed here.
