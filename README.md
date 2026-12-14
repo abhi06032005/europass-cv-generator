@@ -47,6 +47,25 @@ complete cv-data.json for local conversion, or XML if I explicitly request it.
 | Resume my CV | Load the supplied checkpoint and continue. |
 | Generate my Europass CV | Generate complete CV data for local conversion, or XML on request. |
 
+### When your CV is ready, ask for the downloadable XML
+
+If you have already built or edited your CV in an AI conversation, you do not need to start again. Once you are happy with the content, send this final prompt in the same chat:
+
+```text
+My CV is ready. Give me the complete downloadable Europass-CV.xml
+according to the latest instructions in this repository:
+https://github.com/abhi06032005/europass-cv-generator
+
+Use all confirmed information and corrections from this conversation.
+Read EUROPASS-AI.txt before generating; if you cannot access it, ask me to attach it.
+Use the repository's deterministic generator if you can run it.
+Preserve every section, date, grade and link. Do not invent or omit facts.
+Report only checks you actually performed. If you cannot create a file,
+return one complete XML code block that I can save with the offline converter.
+```
+
+Check the downloaded XML in the [offline converter](https://github.com/abhi06032005/europass-cv-generator/raw/refs/heads/main/website/europass-checker.html) before importing it. If direct XML fails or cannot be reliably generated, ask for `cv-data.json` instead and use **Check / convert → Download XML**. The official editor is the final compatibility check.
+
 **Continue in another chat or AI assistant:** upload your saved checkpoint and the current AI instructions, then say "Resume my CV". If downloads are unavailable, save the complete JSON code block as UTF-8 plain text named `cv-progress.json`. Keep the original files for existing Europass CVs, especially if they contain extensions. Checkpoints contain personal data; keep them private. Chat memory, file creation and context retention are not guaranteed. This conversational workflow is instruction-based and has not yet been verified on free-tier chatbots.
 
 **Import rejected?** If Europass says “The file is not Europass compliant”, open the offline converter and check the XML. Repair known namespace errors if offered, or ask the AI for `cv-data.json` and convert locally. Local checks are not official import verification.
