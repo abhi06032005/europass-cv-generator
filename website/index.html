@@ -21,7 +21,7 @@
 <p>Skip the retyping. Give your résumé and our instructions to your AI assistant, then finish your CV in the official Europass editor.</p>
 <div class="row"><a class="primary" href="../EUROPASS-AI.txt" download="EUROPASS-AI.txt">Get AI instructions <span>↓</span></a><button id="copy">Copy prompt <span>⧉</span></button></div>
 <div id="copymsg" role="status"></div>
-<details><summary>Read the prompt</summary><p id="prompt">Follow the attached EUROPASS-AI.txt. If missing, read https://raw.githubusercontent.com/abhi06032005/europass-cv-generator/main/EUROPASS-AI.txt or ask me to upload it. Convert my résumé faithfully into a complete Europass Candidate XML file. Ask once for essential gaps. Give me a downloadable .xml or one complete code block. Tell me which checks you actually ran.</p></details>
+<details><summary>Read the prompt</summary><p id="prompt">Follow the attached EUROPASS-AI.txt. If missing, read https://raw.githubusercontent.com/abhi06032005/europass-cv-generator/main/EUROPASS-AI.txt or ask me to upload it. Convert my résumé faithfully into cv-data.json using the generator-input format. Ask once for essential gaps. Give me a downloadable JSON file or one complete JSON code block. Tell me which checks you actually ran. I will convert it locally.</p></details>
 </div>
 <div class="art" aria-hidden="true">
 <div class="back"></div>
@@ -36,7 +36,7 @@
 <section id="guide"><small>01 / Getting started</small><h2>From résumé to PDF</h2>
 <div class="steps">
 <article><b>1</b><h3>Share your résumé</h3>Attach your résumé and EUROPASS-AI.txt in a new chat. Paste the prompt above.</article>
-<article><b>2</b><h3>Review the conversion</h3>Check dates and claims. Download the XML file, or paste the AI’s answer into the checker below.</article>
+<article><b>2</b><h3>Review the conversion</h3>Check dates and claims. Paste or upload the AI’s JSON (or XML) into the converter below, then download the checked XML.</article>
 <article><b>3</b><h3>Finish in Europass</h3>Choose “Start by uploading a Europass CV” in the <a class="editor" href="https://europa.eu/europass/eportfolio/screen/cv-editor?lang=en">official editor ↗</a>. Review, pick a template and download your PDF.</article>
 </div>
 <div class="tips"><div class="row"><button aria-pressed="true">ChatGPT</button><button aria-pressed="false">Claude</button><button aria-pressed="false">Gemini</button></div><p id="tip" aria-live="polite">Use the attachment menu if available. If you reach a file limit, paste the instructions and résumé text in the chat instead.</p></div>

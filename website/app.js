@@ -51,16 +51,17 @@ function one(parent,name,ns) {
 }
 // Check known rich-text fields in their expected parent context.
 const richFields = [
-  ["CandidateProfile", ep, "ExecutiveSummary", hr],
-  ["PositionHistory", ep, "Description", oa],
-  ["EducationDegree", ep, "OccupationalSkillsCovered", ep],
-  ["Publication", ep, "FormattedPublicationDescription", hr],
-  ["Other", ep, "Description", ep]
+  [["CandidateProfile"], "ExecutiveSummary", hr],
+  [["CandidateProfile","EmploymentHistory","EmployerHistory","PositionHistory"], "Description", oa],
+  [["CandidateProfile","EducationHistory","EducationOrganizationAttendance","EducationDegree"], "OccupationalSkillsCovered", ep],
+  [["CandidateProfile","PublicationHistory","Publication"], "FormattedPublicationDescription", hr],
+  [["CandidateProfile","Others","Other"], "Description", ep]
 ];
 function richStructure(root, repair=false) {
   const changes=[];
-  for (const [parentName,parentNs,name,ns] of richFields) {
-    for (const parent of all(root,parentName,parentNs)) {
+  for (const [path,name,ns] of richFields) {
+    const parents=path.reduce((nodes,tag)=>nodes.flatMap(n=>children(n,tag)),[root]);
+    for (const parent of parents) {
       const matches=[...parent.children].filter(n=>n.localName===name);
       expect(matches.length<=1,"Duplicate "+name+"; review both values.");
       for (const node of matches) {
@@ -177,6 +178,14 @@ function inspect(text, repair=false) {
   add("driving-licence","Driving licence",all(profile,"License",eu).length);
   add("publication","Publications",all(profile,"Publication").length);
   add("language","Languages",all(person,"PrimaryLanguageCode").length+all(profile,"CompetencyID").length);
+  for (const publication of children(profile,"PublicationHistory").flatMap(n=>children(n,"Publication"))) {
+    const fields=new Map([["FormattedPublicationDescription",hr],...["Title","Year","Reference","DOI","Authors","Journal","Publisher","Volume"].map(name=>[name,ep])]);
+    const seen=new Set();
+    for (const node of publication.children) {
+      expect(fields.get(node.localName)===node.namespaceURI && !seen.has(node.localName),"Unexpected or duplicate publication field: "+node.localName+". Review before importing.");
+      seen.add(node.localName);
+    }
+  }
   for (const [tag,title,ns] of [["PositionHistory","PositionTitle"],["Publication","Title"],["EducationDegree","DegreeName",hr]]) {
     for (const item of all(profile,tag)) expect(field(item,title,ns),"Missing "+title+".");
   }

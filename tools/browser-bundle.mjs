@@ -8,7 +8,7 @@ export function browserBundle() {
     .replace(/^export /gm,"");
   if (/^(?:import|export) /m.test(input+"\n"+core)) throw Error("Unexpected module syntax in browser bundle");
   return "// Generated from tools/cv-input.mjs and tools/cv-core.mjs; do not edit.\n" +
-    "const europassGenerator = (() => {\n"+input+"\nconst date = cvDate;\n"+core+
+    "const europassGenerator = (() => {\nconst {checkShape, cvDate: date, fold, heading, RESERVED} = (() => {\n"+input+"\nreturn {checkShape, cvDate, fold, heading, RESERVED};\n})();\n"+core+
     "\nreturn {buildCandidate, getWarnings};\n})();\n";
 }
 if (process.argv.includes("--write")) writeFileSync("website/generator.js",browserBundle());

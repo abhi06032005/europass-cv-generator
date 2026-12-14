@@ -1,5 +1,6 @@
 // Generated from tools/cv-input.mjs and tools/cv-core.mjs; do not edit.
 const europassGenerator = (() => {
+const {checkShape, cvDate: date, fold, heading, RESERVED} = (() => {
 // Validation for the supported generator input. Unknown keys are errors, not omissions.
 const fail = (path, why) => { throw new Error(path + ": " + why); };
 const str = (v, p) => {
@@ -81,7 +82,8 @@ const checkShape = object({
   template:object({name:one(...TEMPLATES),color:str,fontSize:str,logo:str,pageNumbers:boolean}),
 },["person"]);
 
-const date = cvDate;
+return {checkShape, cvDate, fold, heading, RESERVED};
+})();
 // Based on europass-cv by Stefano Zeppieri (2026), CC BY 4.0. Modifications are documented in NOTICE.md.
 /**
  * Build a Europass Candidate XML from a plain JSON description of a CV.

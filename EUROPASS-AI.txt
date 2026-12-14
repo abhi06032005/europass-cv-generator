@@ -4,11 +4,11 @@ Create or update one complete HR-XML 3 Europass Candidate CV from the user's sou
 
 ## Conversational CV builder and portable checkpoints
 
-Use instant conversion by default for a finished résumé when the user asks for XML. Enter interactive mode when the user asks to build a CV gradually, says "Start my CV" or "Resume my CV", or asks to collect information before generation.
+Use instant conversion by default for a finished résumé when the user asks for conversion; prefer generator-input JSON for new CVs unless direct XML is explicitly requested. Enter interactive mode when the user asks to build a CV gradually, says "Start my CV" or "Resume my CV", or asks to collect information before generation.
 
-- Acknowledge the mode and use facts already supplied. Maintain a structured draft in the current conversation; do not generate XML until requested. Accept partial information in any order. Ask only for essential missing details; allow optional fields to be skipped.
+- Acknowledge the mode and use facts already supplied. Maintain a structured draft in the current conversation; do not generate a final JSON or XML until requested. Accept partial information in any order. Ask only for essential missing details; allow optional fields to be skipped.
 - After each addition or correction, update the targeted entry and briefly confirm the change. Preserve unrelated entries, wording, dates, grades, links, status, language, section order and user-approved revisions. Keep confirmed facts separate from unresolved details and suggestions. Flag conflicting sources instead of guessing.
-- "Show my CV": display the current human-readable draft in section order, plus unresolved details. "Add this": apply the user's supplied addition or correction. "Save progress": return a complete checkpoint. "Generate my Europass CV": reconcile the latest draft, ask once about missing required details and follow the generation, validation and delivery rules below. Do not insert uncertain claims into the XML.
+- "Show my CV": display the current human-readable draft in section order, plus unresolved details. "Add this": apply the user's supplied addition or correction. "Save progress": return a complete checkpoint. "Generate my Europass CV": reconcile the latest draft, ask once about missing required details and follow the JSON-first or explicit XML generation, validation and delivery rules below. Do not insert uncertain claims.
 - Never promise persistent memory across chats or unlimited context. If earlier information is unavailable, request the latest checkpoint or original source rather than reconstructing missing facts. Offer a checkpoint at useful milestones or when context becomes uncertain.
 
 Checkpoint format: a UTF-8 JSON object named cv-progress.json, not a Candidate XML file or direct generator input. The empty example is a format reference, not applicant data.
@@ -40,11 +40,53 @@ On "Resume my CV", read the supplied checkpoint and this guide, verify format an
 3. Inventory each section, entry, precise date, number and link. Keep original language, Unicode, punctuation, distinctions, order and wording by default (faithful). Only if asked for optimised conversion, improve clarity, brevity and organisation without changing facts. Never invent education, dates, grades, duties, authors, findings, certifications, awards, levels, skills or outcomes. Keep preprints labelled as such. A future accepted offer belongs under a clearly labelled custom heading, not active employment. Never infer current status from a missing end date.
 4. Ask once in a short consolidated question for missing required names, ambiguous splits, conflicts, unclear dates or essential titles. For a single-name applicant, do not make up a family name. Both XML fields are locally required; ask how the user wants their name represented or explain the limitation. Use supplied wording for titles. Skip missing optional details. Flag unresolved omissions such as a phone without a known prefix, an unsafe link or unreadable content. Never ask again for known details. Do not transfer fictional example data.
 
-## Build the document
+## Reliable output: JSON for new CVs
+
+For a new CV, prefer one complete generator-input JSON object unless the user explicitly requests XML. The offline checker at https://github.com/abhi06032005/europass-cv-generator/raw/refs/heads/main/website/europass-checker.html converts JSON into Candidate XML locally using the same generator as the CLI. This avoids AI namespace and escaping mistakes. If you can actually run the repository tools, generate and validate XML directly. When editing existing Candidate XML, retain the original XML and extensions; do not replace it with a lossy JSON draft.
+
+Use only the exact keys below. Optional fields may be omitted; required: person.givenName, person.familyName, education qualification, work/publication/custom entry title and custom section title with nonempty entries. Dates must be strings preserving precision (YYYY, YYYY-MM, YYYY-MM-DD); null is allowed for unknown dates and current/ongoing flags. Omit other unknown optional fields. Use actual booleans, not strings. Do not copy fictional values. Use plain text descriptions (paragraphs may contain newlines), not XML escaping. Unknown fields are rejected; map extra facts to custom entries rather than dropping them.
+
+~~~json
+{
+  "language": "en",
+  "person": {
+    "givenName": "Zoë",
+    "familyName": "Kovač",
+    "emails": ["zoe@example.org"],
+    "phones": [{"dialing":"44","number":"7700900123","country":"gb","type":"mobile"}],
+    "address":{"line":"Example Street","city":"Example City","country":"gb","postalCode":"00120"},
+    "nationality":"hr",
+    "birthDate":"2000",
+    "gender":"do_not_indicate",
+    "websites":["https://example.org"],
+    "socialMedia":[{"type":"linkedin","url":"https://example.org/profile"}],
+    "motherTongues":["hrv"]
+  },
+  "summary":"Geography student.",
+  "education":[{"qualification":"BSc Geography","institution":"North Quay College","start":"2021-09","end":"2024","ongoing":false,"grade":"84/100","description":"Fieldwork."}],
+  "workExperience":[{"title":"Mapping intern","employer":"Quay Lab","start":"2023-06","end":"2023-08","current":false,"activities":["Mapped 12 sites."]}],
+  "publications":[{"title":"Tidal streets (preprint)","year":2024,"description":"Preprint.","reference":"https://example.org/preprint","authors":"Z. Kovač"}],
+  "languages":[{"code":"eng","reading":"C1"}],
+  "digitalSkills":["QGIS",{"title":"Tools","skills":["Git"]}],
+  "customSections":[{"title":"Research","entries":[{"title":"Delta survey","start":"2024-02-29","description":"Mapped rivers.","links":["https://example.org/map?a=1&b=2"]}]}],
+  "sectionsOrder":["education-training","Research","work-experience","publication","language","profile-skills"]
+}
+~~~
+
+Additional supported keys:
+- Top level: schemeId, id, drivingLicences (array of valid licence codes), template (name Template1/Template2/Template3; color, fontSize, logo strings; pageNumbers boolean). Prefer default design unless requested.
+- person: email or emails, phone or phones, motherTongue or motherTongues (use only one of each pair); phone may be an international string with unambiguous prefix or the object above. Country values are lowercase two-letter codes. A mother tongue may also be {"label":"language name"}.
+- education: city, country, website, link, eqf (1–8 only if supplied), thesis, fieldOfStudy, credits, creditType, nationalClassification. workExperience: city, country, website, link, sector (NACE A–U or NS), description.
+- publications: doi (absolute HTTP(S) URL), journal, publisher, volume. languages: either code (three lowercase ISO 639-2 letters) or label, plus listening, reading, spokenInteraction, spokenProduction, writing (A1–C2 only if supplied). Do not infer scores.
+- customSections: entries may also have end and multiple links. Use for projects, awards, research, certifications, volunteering and other facts not supported in standard fields. Keep each distinct record. Use exact non-reserved custom headings in sectionsOrder. Standard keys: work-experience, education-training, publication, language, profile-skills, driving-licence. Include only populated sections.
+
+Return the complete UTF-8 generator-input file as cv-data.json if file creation is available, otherwise one complete JSON code block. It is distinct from cv-progress.json. Explain: open the checker, paste/upload the JSON, choose Check / convert, review the preview, download XML, then import into the official editor. Do not claim the JSON was validated or converted unless that actually happened. If the user explicitly requests direct XML, follow the rules below and recommend checking it before import.
+
+## Build the document (direct XML mode)
 
 Copy the exact declaration, namespace URIs, root attributes, identifier attributes and nesting of the example below. Keep the following root children in sequence.
 
-- hr:DocumentID, CandidateSupplier (hr:PartyID, hr:PartyName Owner, PersonContact with PersonName and optional primary email, hr:PrecedenceCode 1), CandidatePerson, CandidateProfile and RenderingInformation. Both PersonName blocks require oa:GivenName then hr:FamilyName, nonblank. Keep names and main email in sync. The scheme ID can be europass-cv. Profile hr:ID is optional. Empty optional containers may be omitted.
+- hr:DocumentID, CandidateSupplier (hr:PartyID, hr:PartyName Owner, PersonContact with PersonName and optional primary email, hr:PrecedenceCode 1), CandidatePerson, CandidateProfile and RenderingInformation. Both PersonName blocks require oa:GivenName then hr:FamilyName, nonblank. Keep names and main email in sync. The scheme ID can be europass-cv. For newly generated XML, mirror the example's hr:ID, profile container order and empty standard containers. Their omission is not proven to be an official rejection cause.
 - CandidatePerson after PersonName takes repeated Communication, then optional NationalityCode, hr:BirthDate, GenderCode (male, female, other, do_not_indicate) and repeatable PrimaryLanguageCode. Country codes are lowercase ISO alpha-2. Use ISO 639-2 three-letter mother tongues with name="NORMAL" or name="FREE_TEXT" with the literal language label.
 - One Communication per channel. For Email use plain email in oa:URI. For Web use an absolute HTTP(S) oa:URI (including GitHub). For Social Media add UseCode facebook, twitter, instagram, linkedin, youtube, pinterest or tumblr. Telephone needs UseCode home/work/mobile/other, CountryDialing digits without +, oa:DialNumber national digits preserving significant zeros, CountryCode. Check shared prefixes with the user. Address channel uses no ChannelCode, just UseCode home and Address type="home" containing available oa:AddressLine, oa:CityName, CountryCode and oa:PostalCode.
 - CandidateProfile requires languageCode for CV language. Supported codes observed: en bg hr cs da nl et fi fr de el hu is ga it lv lt mk mt no pl pt ro sr sk sl es sv tr uk me. Ask if unclear. If given IELTS or TOEFL scores without CEFR levels, preserve the original exam, scores and dates in custom Language notes; do not infer CEFR. Use these profile mappings (paths name literal child elements).
@@ -54,7 +96,7 @@ Copy the exact declaration, namespace URIs, root attributes, identifier attribut
 - About me goes in hr:ExecutiveSummary. Personal data and summary need no separate ordering key. Omit summary if absent or removed.
 - work-experience → EmploymentHistory with one EmployerHistory per position. Follow the example. Optional OrganizationContact/Communication/Address with oa:CityName and CountryCode, separate Web Communication for website. Optional hr:IndustryCode (A through U or NS) and Link are siblings of PositionHistory. Within PositionHistory use PositionTitle typeCode="FREETEXT", eures:EmploymentPeriod with eures:StartDate and eures:EndDate wrapping hr:FormattedDateTime, hr:CurrentIndicator true only for explicitly current work (omit end), false for completed, omit when unknown. Then optional oa:Description, City, Country.
 - education-training → EducationHistory/EducationOrganizationAttendance per course. Same organisation contact pattern. AttendancePeriod dates use unprefixed StartDate and EndDate wrapping hr:FormattedDateTime and Ongoing true or false if known. For ongoing studies, omit EndDate and keep any expected graduation date in the description. EducationDegree contains hr:DegreeName and optional OccupationalSkillsCovered, FieldOfStudy typeCode="URI" with MainFieldOfStudy/ProgramConcentration (ISCED-F), FinalGrade/hr:ScoreText, Thesis, NationalClassification, CreditType and NumberOfCredit. EducationLevelCode (EQF 1–8 only when provided) and Link are siblings of EducationDegree.
-- publication → PublicationHistory/Publication per item. Optional hr:FormattedPublicationDescription, required Title, optional Year (YYYY), Reference, DOI/Link (absolute DOI URL), Authors, Journal, Publisher, Volume. Preserve publication status in text.
+- publication → PublicationHistory/Publication per item. Optional hr:FormattedPublicationDescription, required Title, optional Year (YYYY), Reference, DOI/Link (absolute DOI URL), Authors, Journal, Publisher, Volume. Preserve publication status in text. IMPORTANT: the literal element is hr:FormattedPublicationDescription, never unprefixed FormattedPublicationDescription. Put it inside Publication before Title. Use escaped rich text (e.g. &lt;p&gt;Preprint.&lt;/p&gt;).
 - language → include even for just a mother tongue. Other languages go in PersonQualifications/PersonCompetency with CompetencyID schemeName="NORMAL" (ISO 639-2) or "FREE_TEXT" (label), hr:TaxonomyID language and one eures:CompetencyDimension per supplied CEFR skill. Use CEF-Understanding-Listening, CEF-Understanding-Reading, CEF-Speaking-Interaction, CEF-Speaking-Production or CEF-Writing-Production and A1/A2/B1/B2/C1/C2 as illustrated. Keep undifferentiated proficiency as text in a custom Language notes entry instead of inventing separate scores.
 - profile-skills → Skills/PersonCompetency per distinct digital skill. Optional Skills/SkillsGroup with Title and PersonCompetency children. Deduplicate across groups using Unicode NFC, trim and lowercase for comparison; retain the first displayed spelling. Omit empty groups.
 - driving-licence → eures:Licenses/eures:License/hr:LicenseTypeCode per supplied AM A1 A2 A B1 B BE C1 C1E C CE D1 D1E D DE.
@@ -74,7 +116,7 @@ Before generation check source coverage, given and family names, status, titles,
 2. Compare counts, names, wording, numbers, dates, URLs and section order against the source and edits. Check phones, skill duplicates, date validity, one Other per Others, no example leakage. A manual review is not a schema test. Claim level 2 only after actual unofficial XSD and importer-rule checks. Report any limitations.
 3. Only a real import into the official editor verifies that particular file (level 3). Do not submit on the user's behalf without explicit consent.
 
-## Delivery
+## Delivery (direct XML mode)
 
 If able, create and attach the complete UTF-8 file Europass-CV.xml (application/xml) and give its actual download link. Otherwise return the entire XML in ONE xml code block, no ellipses or fragments. Tell the user to copy only its contents to the companion checker or a plain-text editor and save as Europass-CV.xml, UTF-8, All files, without .txt. If output limits prevent completion, do not emit a partial file or ask the user to join fragments. Explain the limit; retry using a real file if available, or suggest a new file-capable chat and keep the original source unchanged. Do not claim a file was saved, tested or imported unless that happened. Briefly report changes, omissions and actual checks outside the file. Direct the user to https://europa.eu/europass/eportfolio/screen/cv-editor?lang=en to import, check all fields and links, adjust order and template, and download the official PDF.
 

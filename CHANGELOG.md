@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Prefer AI-generated CV data with deterministic local JSON-to-XML conversion; share the generator across CLI and browser.
+- Detect and explicitly repair known unprefixed rich-text fields (including publication descriptions), preserve the original input and add regression checks. Local checks remain distinct from official import.
+
 - Add an interactive CV-building workflow and portable JSON checkpoints for continuing across chats or assistants; free-tier behavior remains unverified.
 
 - Reject unknown and mistyped résumé fields before generating XML, with field paths and no output on failure.

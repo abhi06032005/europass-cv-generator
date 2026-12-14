@@ -3,19 +3,20 @@
 Already have a résumé? Ask your AI assistant to convert it, then review it in Europass instead of retyping your details.
 
 1. **Get the [AI instructions](https://raw.githubusercontent.com/abhi06032005/europass-cv-generator/main/EUROPASS-AI.txt).** Attach the file and your résumé to a new chat, or paste both as text. Send the prompt below.
-2. **Save the XML.** If your assistant returns text instead of a file, [download the offline checker](https://github.com/abhi06032005/europass-cv-generator/raw/refs/heads/main/website/europass-checker.html), open it in your browser, paste the whole XML, and select **Check XML → Download XML**.
+2. **Generate and check the XML.** [Download the offline converter](https://github.com/abhi06032005/europass-cv-generator/raw/refs/heads/main/website/europass-checker.html), open it in your browser, paste or upload the AI’s JSON or XML, and choose **Check / convert → Download XML**. If XML has a known namespace mistake, choose **Repair known XML errors** and review the result. Your original input stays unchanged.
 3. **Finish in the [official Europass editor](https://europa.eu/europass/eportfolio/screen/cv-editor?lang=en).** Choose **Start by uploading a Europass CV**, select the file, and check that all content appears. Choose your template and download the PDF.
 
 ### Convert an existing CV (instant mode)
 
 ```text
-Convert my résumé into one Europass Candidate XML file using the attached EUROPASS-AI.txt.
+Convert my résumé into one cv-data.json file using the generator-input format in the attached EUROPASS-AI.txt.
 If it is missing, read the complete guide at:
 https://raw.githubusercontent.com/abhi06032005/europass-cv-generator/main/EUROPASS-AI.txt
 If you cannot access it, ask me to paste or attach it. Do not guess the format.
 Keep my facts, dates, grades, links and names. Ask once for essential gaps.
-Give me a downloadable Europass-CV.xml, or one complete XML block if downloads
-aren't available. Tell me which checks you actually ran.
+Give me a downloadable cv-data.json, or one complete JSON block if downloads
+aren't available. I will convert it locally to XML. Tell me which checks you actually ran.
+If I explicitly request XML instead, use the exact Candidate format in the guide.
 ```
 
 ### Build your CV gradually (interactive mode)
@@ -30,9 +31,9 @@ If you cannot access it, ask me to attach or paste it.
 Keep applying the guide throughout this conversation.
 I will share my education, work, projects, research, achievements and skills over time.
 Maintain a structured CV draft, preserve all facts and links, and apply my corrections.
-Do not generate XML until I ask. When I say "Save progress", give me a complete
+Do not generate final CV data until I ask. When I say "Save progress", give me a complete
 cv-progress.json checkpoint. When I say "Generate my Europass CV", give me the
-complete downloadable Europass-CV.xml (or one complete XML code block).
+complete cv-data.json for local conversion, or XML if I explicitly request it.
 ```
 
 | Say this | What the assistant should do |
@@ -42,9 +43,11 @@ complete downloadable Europass-CV.xml (or one complete XML code block).
 | Show my CV | Show the current draft and any unresolved details. |
 | Save progress | Return a complete `cv-progress.json` checkpoint. |
 | Resume my CV | Load the supplied checkpoint and continue. |
-| Generate my Europass CV | Generate the complete XML for official import. |
+| Generate my Europass CV | Generate complete CV data for local conversion, or XML on request. |
 
 **Continue in another chat or AI assistant:** upload your saved checkpoint and the current AI instructions, then say "Resume my CV". If downloads are unavailable, save the complete JSON code block as UTF-8 plain text named `cv-progress.json`. Keep the original files for existing Europass CVs, especially if they contain extensions. Checkpoints contain personal data; keep them private. Chat memory, file creation and context retention are not guaranteed. This conversational workflow is instruction-based and has not yet been verified on free-tier chatbots.
+
+**Import rejected?** If Europass says “The file is not Europass compliant”, open the offline converter and check the XML. Repair known namespace errors if offered, or ask the AI for `cv-data.json` and convert locally. Local checks are not official import verification.
 
 **Try it without sharing personal data:** Open the offline checker and select **Try an example**, or use the [fictional Erasmus CV](examples/erasmus.json). Its preview should show two Research entries.
 
