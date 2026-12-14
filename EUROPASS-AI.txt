@@ -332,4 +332,4 @@ If able, create and attach the complete UTF-8 file Europass-CV.xml (application/
 </Candidate>
 ~~~
 
-Adapted for chat and editing from europass-cv by Stefano Zeppieri (2026), https://github.com/J0ker98/europass-cv/tree/2478b3497d1555208014e871b69b446b3800de05 under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ . Independent of the European Commission.
+Maintained by Abhijeet Nayak. Adapted material is licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Original creator, source, copyright, modification and warranty notices: https://github.com/abhi06032005/europass-cv-generator/blob/main/NOTICE.md. Independent of the European Commission.

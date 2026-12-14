@@ -1,5 +1,7 @@
 # Europass CV Generator
 
+Maintained by **Abhijeet Nayak**.
+
 Already have a résumé? Ask your AI assistant to convert it, then review it in Europass instead of retyping your details.
 
 **Why use it?** Automate the repetitive middle step: turning your existing CV or AI chat into structured Europass data instead of manually filling every field. Keep the official editor for final review, template selection and PDF export. No GitHub account, cloning, installation or API key is needed to use the offline converter.
