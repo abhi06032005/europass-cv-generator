@@ -27,6 +27,37 @@ with sync_playwright() as p:
         page.click("#save")
     assert not validate(action.value.path().read_bytes())
     original = page.input_value("#xml")
+    correct = original.replace("<Publication>","<Publication><hr:FormattedPublicationDescription>&lt;p&gt;Fictional preprint.&lt;/p&gt;</hr:FormattedPublicationDescription>",1)
+    bad = correct.replace("hr:FormattedPublicationDescription","FormattedPublicationDescription")
+    page.fill("#xml",bad)
+    page.click("#check")
+    assert page.is_disabled("#save")
+    assert "Wrong namespace" in page.inner_text("#result")
+    page.click("#repair")
+    assert page.is_enabled("#save"), page.inner_text("#result")
+    assert page.input_value("#xml") == bad
+    with page.expect_download() as repaired:
+        page.click("#save")
+    repaired_bytes = repaired.value.path().read_bytes()
+    assert not validate(repaired_bytes), validate(repaired_bytes)
+    from lxml import etree
+    assert etree.tostring(etree.fromstring(repaired_bytes), method="c14n") == etree.tostring(etree.fromstring(correct.encode()), method="c14n")
+    ambiguous = bad.replace("<FormattedPublicationDescription>",'<FormattedPublicationDescription xmlns="urn:fictional-extension">',1)
+    page.fill("#xml",ambiguous)
+    page.click("#repair")
+    assert page.is_disabled("#save")
+    page.fill("#xml",Path("examples/erasmus.json").read_text(encoding="utf8"))
+    page.click("#check")
+    assert page.is_enabled("#save"), page.inner_text("#result")
+    with page.expect_download() as generated:
+        page.click("#save")
+    import subprocess
+    expected = subprocess.check_output(["node","tools/build-cv.mjs","examples/erasmus.json"]).strip()
+    assert generated.value.path().read_bytes() == expected
+    assert not validate(expected)
+    page.fill("#xml",'{"person":{"givenName":"Test","familyName":"User"},"unsupported":true}')
+    page.click("#check")
+    assert page.is_disabled("#save")
     for bad in [original.replace("<Title>Delta survey", "<Title>Hidden</Title><Title>Delta survey"),
                 original.replace("CEF-Understanding-Reading","Unknown"), original.replace("2023-08","2023-04"),
                 original.replace("<Year>2024","<Year>2024-05"), original.replace("<Ongoing>false","<Ongoing>true"),

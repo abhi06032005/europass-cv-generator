@@ -212,7 +212,17 @@ def validate(data):
     root = parse(data)
     issues = rules(root)
     if not SCHEMA.validate(root):
-        issues.insert(0, f"Unofficial XSD failed near line {SCHEMA.error_log.last_error.line}")
+        # Report the offending QName and line without echoing private CV values.
+        for error in reversed(list(SCHEMA.error_log)[:10]):
+            node = None
+            if error.path:
+                try:
+                    matches = root.xpath(error.path, namespaces={k:v for k,v in NS.items() if k})
+                    node = matches[0] if matches else None
+                except ET.XPathError:
+                    pass
+            qname = node.tag if node is not None and hasattr(node, "tag") else "unknown element"
+            issues.insert(0, f"Unofficial XSD failed at line {error.line}: {qname} ({error.type_name})")
     return issues
 
 

@@ -49,7 +49,37 @@ function one(parent,name,ns) {
   expect(nodes.length===1,"Expected one "+name+".");
   return nodes[0];
 }
-function inspect(text) {
+// Check known rich-text fields in their expected parent context.
+const richFields = [
+  ["CandidateProfile", ep, "ExecutiveSummary", hr],
+  ["PositionHistory", ep, "Description", oa],
+  ["EducationDegree", ep, "OccupationalSkillsCovered", ep],
+  ["Publication", ep, "FormattedPublicationDescription", hr],
+  ["Other", ep, "Description", ep]
+];
+function richStructure(root, repair=false) {
+  const changes=[];
+  for (const [parentName,parentNs,name,ns] of richFields) {
+    for (const parent of all(root,parentName,parentNs)) {
+      const matches=[...parent.children].filter(n=>n.localName===name);
+      expect(matches.length<=1,"Duplicate "+name+"; review both values.");
+      for (const node of matches) {
+        if (node.namespaceURI===ns) continue;
+        const expected=ns===hr?"hr:"+name:ns===oa?"oa:"+name:name;
+        // Repair only an unprefixed field in the Europass default namespace.
+        // Unknown extensions and attributed/nested elements require manual review.
+        expect(repair && node.namespaceURI===ep && !node.prefix && !node.attributes.length && !node.children.length,
+          "Wrong namespace for "+name+"; expected "+expected+". Use Repair known XML errors if applicable.");
+        const replacement=root.ownerDocument.createElementNS(ns,expected);
+        replacement.textContent=node.textContent;
+        node.replaceWith(replacement);
+        changes.push("Corrected namespace of "+name+" → "+expected);
+      }
+    }
+  }
+  return changes;
+}
+function inspect(text, repair=false) {
   expect(text && new Blob([text]).size<=limit,"Choose or paste XML up to 2 MiB.");
   expect(!/<!DOCTYPE|<!ENTITY|<\?(?!xml\s)/i.test(text),"Remove document types, processing instructions or entity declarations.");
   const encoding=text.match(/^<\?xml\s+[^?]*encoding\s*=\s*["']([^"']+)/i)?.[1];
@@ -59,8 +89,15 @@ function inspect(text) {
   const root=doc.documentElement;
   expect(root.localName==="Candidate" && root.namespaceURI===ep,"Expected a Europass Candidate document, including its namespace.");
   one(root,"DocumentID",hr);
+  const changes=richStructure(root,repair);
   const person=one(root,"CandidatePerson");
   const profile=one(root,"CandidateProfile");
+  const expectedRoot=[[hr,"DocumentID"],[ep,"CandidateSupplier"],[ep,"CandidatePerson"],[ep,"CandidateProfile"],[ep,"RenderingInformation"]];
+  expect(root.children.length===expectedRoot.length && expectedRoot.every(([ns,name],i)=>root.children[i].namespaceURI===ns && root.children[i].localName===name),"Unexpected Candidate root structure or order.");
+  for (const [ns,name] of [[hr,"ID"],[hr,"ExecutiveSummary"],[ep,"EmploymentHistory"],[ep,"EducationHistory"],[eu,"Licenses"],[ep,"Certifications"],[ep,"PublicationHistory"],[ep,"PersonQualifications"],[ep,"Skills"],[ep,"EmploymentReferences"],[ep,"CreativeWorks"],[ep,"Projects"],[ep,"SocialAndPoliticalActivities"],[ep,"NetworksAndMemberships"],[ep,"ConferencesAndSeminars"],[ep,"VoluntaryWorks"],[ep,"CourseCertifications"]]) {
+    const nodes=[...profile.children].filter(n=>n.localName===name);
+    expect(nodes.length<=1 && nodes.every(n=>n.namespaceURI===ns),"Wrong namespace or duplicate profile container: "+name);
+  }
   for (const parent of [person,one(one(root,"CandidateSupplier"),"PersonContact")]) {
     const name=one(parent,"PersonName");
     expect(field(name,"GivenName",oa) && field(name,"FamilyName",hr),"Check both first and last name.");
@@ -170,34 +207,44 @@ function inspect(text) {
     sections.delete(key);
   }
   expect(!sections.size,"Some sections are missing from SectionsOrder.");
-  return rows;
+  const output=changes.length ? '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+new XMLSerializer().serializeToString(root) : text;
+  return {rows,output,changes};
 }
 
-let version=0;
+let version=0, readyXML=null;
 function reset(message="Check your XML to see the sections and entry counts.",error=false) {
   version++;
   save.disabled=true;
+  readyXML=null;
   result.textContent=message;
   result.className=error?"error":"";
   $("sections").replaceChildren();
 }
-function check() {
+function check(repair=false) {
   try {
-    const text=xml.value.trim().replace(/^\x60{3}(?:xml)?\s*([\s\S]*?)\s*\x60{3}$/i,"$1");
-    const rows=inspect(text);
-    reset("Basic checks passed. Review the preview before importing.");
+    const text=xml.value.trim().replace(/^\x60{3}(?:xml|json)?\s*([\s\S]*?)\s*\x60{3}$/i,"$1");
+    expect(text && new Blob([text]).size<=limit,"Choose or paste CV data up to 2 MiB.");
+    const json=text.startsWith("{") || text.startsWith("[");
+    expect(!repair || !json,"Repair accepts XML; use Check / convert for JSON.");
+    const candidate=json ? europassGenerator.buildCandidate(JSON.parse(text)) : text;
+    const {rows,output,changes}=inspect(candidate,repair);
+    if (changes.length) inspect(output);
+    const warnings=json?europassGenerator.getWarnings():[];
+    reset((json?"Generated XML locally. ":changes.length?changes.join("; ")+". Original input unchanged. ":"")+"Basic checks passed. Review before importing."+ (warnings.length?" Notes: "+warnings.join("; "):""));
     for (const title of rows) {
       const li=document.createElement("li");
       li.textContent=title;
       $("sections").append(li);
     }
+    readyXML=output;
     save.disabled=false;
-    return text;
+    return output;
   } catch (error) { reset(error.message,true); }
 }
 xml.oninput=()=>reset();
 $("clear").onclick=()=>{xml.value="";reset();xml.focus();};
-$("check").onclick=check;
+$("check").onclick=()=>check();
+$("repair").onclick=()=>check(true);
 $("demo").onclick=()=>{
   if(xml.value.trim() && !confirm("Replace this XML with a fictional example?")) return;
   xml.value=example;
@@ -215,10 +262,10 @@ $("file").onchange=async event=>{
     if(current!==version) return;
     xml.value=content;
     check();
-  } catch { if(current===version) reset("Choose a UTF-8 XML file.",true); }
+  } catch { if(current===version) reset("Choose a UTF-8 JSON or XML file.",true); }
 };
 save.onclick=()=>{
-  const text=check();
+  const text=readyXML;
   if(!text) return;
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([text],{type:"application/xml;charset=utf-8"}));
