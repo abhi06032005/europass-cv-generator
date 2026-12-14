@@ -1,40 +1,96 @@
 Already have a resume? Turn it into an import-ready Europass CV using your preferred AI assistant. No manual form filling, coding or paid API required.
 
-1. **Upload your resume** to your preferred AI assistant, or paste the text.
-2. **Give it [EUROPASS-AI.txt](https://raw.githubusercontent.com/abhi06032005/europass-cv-generator/main/EUROPASS-AI.txt)** and the prompt below. If the file opens in a tab, save it or copy the full text.
-3. **Download the generated XML.** Review any missing details with your assistant first.
-4. **Import it into the [official Europass editor](https://europa.eu/europass/eportfolio/screen/cv-editor?lang=en)** using “Start by uploading a Europass CV”. Check the entries, choose a template and download your PDF there.
+[![Europass Copilot in 19 seconds. Get the guide, attach it with your resume, check the XML and finish in Europass. Select the preview to download the narrated video.](docs/walkthrough.gif)](https://github.com/abhi06032005/europass-cv-generator/raw/refs/heads/main/docs/walkthrough.mp4)
 
-> Follow the attached EUROPASS-AI.txt or read it at https://github.com/abhi06032005/europass-cv-generator . Convert my resume faithfully. Ask once for essential missing details. Give me the whole Europass Candidate XML as a downloadable file, or one complete code block if downloads are unavailable. Tell me which checks you actually ran.
+<p align="center">
+  <a href="https://github.com/abhi06032005/europass-cv-generator/raw/refs/heads/main/docs/walkthrough.mp4"><strong>▶ Get the narrated video</strong> (19 seconds, MP4)</a>
+  &nbsp; · &nbsp;
+  <a href="https://github.com/abhi06032005/europass-cv-generator/raw/refs/heads/main/EUROPASS-AI.txt"><strong>Download the AI guide</strong></a>
+  &nbsp; · &nbsp;
+  <a href="#copy-this-prompt"><strong>Copy the prompt</strong></a>
+</p>
 
-**Europass Copilot** is an independent open-source project with no European Commission affiliation. It uses an unofficial reconstruction of the format. Check the [test record](docs/compatibility.md) before relying on a particular assistant or submitting a CV.
+# Europass Copilot
 
-## If you get text instead of a file
+Your AI assistant prepares a file that Europass can read. You review the details, pick a template and download your PDF in the official editor. You never need to write XML.
 
-[Download the offline kit](https://github.com/abhi06032005/europass-cv-generator/archive/refs/heads/main.zip), extract it and open **website → index.html** in a browser. Paste the answer in **Check your CV file**, choose **Check XML**, review the sections and select **Download XML**. You can also save just the code as UTF-8 plain text named `Europass-CV.xml` with no extra .txt extension.
+## How to make your CV
 
-## See a fictional application
+1. **Get the guide.** Save [EUROPASS-AI.txt](https://github.com/abhi06032005/europass-cv-generator/raw/refs/heads/main/EUROPASS-AI.txt). If it opens in your browser, use **Save as** or copy the [full instructions](EUROPASS-AI.md).
+2. **Start a new AI chat.** Attach the guide and your resume together. A PDF or Word document works if your assistant can read it. You can also paste your resume as text. Send the prompt below.
+3. **Save the reply.** Answer any questions, review the details and download `Europass-CV.xml`. If you get a block of text, [turn it into a file](#if-your-assistant-returns-text).
+4. **Finish in the [official Europass editor](https://europa.eu/europass/eportfolio/screen/cv-editor?lang=en).** Choose **Start by uploading a Europass CV** → **Select file** and open `Europass-CV.xml`. Check the sections, dates and links. Choose a template and download your PDF.
 
-Zoë has a geography degree, two research projects and a preprint. Open the kit and choose **Try an example**. Look for **Research · 2** in the preview. Compare the [source facts](examples/erasmus.json) and [result](examples/erasmus.xml). After importing, check that both project titles and the survey link survived.
+## Copy this prompt
 
-![Local section preview of Zoë's fictional application](docs/checker.png)
+Use the copy button on the code block. If your assistant can open public links, the prompt also works as a request to fetch the guide.
+
+```text
+Turn my resume into a Europass CV. Follow the attached EUROPASS-AI.txt.
+If it’s missing, read the guide here or ask me to paste it:
+https://raw.githubusercontent.com/abhi06032005/europass-cv-generator/main/EUROPASS-AI.txt
+
+Keep my wording, dates, grades, achievements and links. Don’t invent facts.
+Ask me one short set of questions if essential information is missing.
+
+Give me the complete Europass Candidate XML as a file named Europass-CV.xml.
+If you can’t attach a file, put the entire XML in one code block.
+Tell me what you checked and what I should review before importing.
+```
+
+**Want shorter wording?** Add “Use optimised conversion. Shorten descriptions without changing any facts or numbers.” The default is faithful conversion.
+
+[ChatGPT guide](prompts/chatgpt.md) · [Claude guide](prompts/claude.md) · [Gemini guide](prompts/gemini.md) · [Other assistants](prompts/universal.md)
+
+## If your assistant returns text
+
+The free offline checker turns the reply into a downloadable XML file. It also shows how many entries it found in each section.
+
+1. [Download the offline kit](https://github.com/abhi06032005/europass-cv-generator/archive/refs/heads/main.zip), unzip it and open **website → index.html** in your browser.
+2. Scroll to **Check your CV file**. Paste the XML from the chat and select **Check XML**.
+3. Review the section preview. If anything is missing, ask the assistant for a corrected, complete file. Otherwise, select **Download XML** and return to [Europass](https://europa.eu/europass/eportfolio/screen/cv-editor?lang=en).
+
+The kit also has the **Get AI instructions** and **Copy prompt** buttons shown in the video.
+
+<details>
+<summary><strong>Try a fictional CV before sharing your own</strong></summary>
+
+Choose **Try an example** in the checker. Zoë has two research projects, *Delta survey* and *River atlas*. Look for **Research · 2** in the preview. After importing, check that both titles and the survey link are still there.
+
+![The offline checker showing two research entries, one publication and other sections from Zoë’s fictional CV](docs/checker.png)
+
+[View the source facts](examples/erasmus.json) · [Download the example XML](https://github.com/abhi06032005/europass-cv-generator/raw/refs/heads/main/examples/erasmus.xml)
+
+</details>
 
 ## Make changes in the same chat
 
-> Put education first, remove About me, rename Research to Fieldwork and keep both projects and their links. Return the complete updated file.
+Keep the latest XML as a backup. If you start a new chat, attach that file and the guide again.
 
-Faithful conversion retains your wording by default. Ask for **optimised conversion** for more concise writing. Check all dates, numbers, language levels, publication status and URLs. Template and custom heading order may need adjustment in the official editor.
+```text
+Move education to the top and remove About me. Rename Research to Fieldwork.
+Keep both projects, their dates and all supporting links.
+Leave everything else unchanged and return the complete updated XML file.
+```
 
-[ChatGPT](prompts/chatgpt.md) · [Claude](prompts/claude.md) · [Gemini](prompts/gemini.md) · [Other assistants](prompts/universal.md) · [Editing](prompts/edit-existing-cv.md) · [Readable instructions](EUROPASS-AI.md)
+You can also [edit an existing Europass CV](prompts/edit-existing-cv.md). Use its XML when possible. Some assistants can only read the visible text of a PDF and may miss embedded links.
 
-## Your data
+## Privacy and compatibility
 
-The checker runs in your browser. This project has no upload server, tracking or API key. The AI provider and Europass process what you choose to share with them under their respective policies. Remove sensitive details before using a chatbot. Never share a real CV in an issue. See [privacy and security](SECURITY.md).
+- **Your data.** The checker runs in your browser. Your AI provider and Europass handle anything you send them under their own policies. Remove sensitive details you don’t need and never post a real CV in a public issue. [Privacy and security](SECURITY.md)
+- **What’s verified.** The walkthrough uses a fictional CV and an illustrated AI chat. The browser checks common mistakes. Free-tier chatbot workflows and a complete official import and PDF export remain unverified. [See the compatibility record](docs/compatibility.md)
 
-## For developers and coding agents
+<details>
+<summary><strong>For developers and coding agents</strong></summary>
 
-See [agent instructions](SKILL.md), [local commands](docs/development.md), [JSON input](docs/cv-json.md), [XML reference](docs/format.md), [value lists](docs/codifications.md) and [contributing](CONTRIBUTING.md). PDF and DOCX reading depend on the assistant, except for the included extractor for supported Europass PDF attachments.
+[Agent skill](SKILL.md) · [Local commands](docs/development.md) · [JSON input](docs/cv-json.md) · [XML reference](docs/format.md) · [Code lists](docs/codifications.md) · [Contributing](CONTRIBUTING.md)
+
+The local tools generate Candidate XML, extract supported PDF attachments and validate against an unofficial reconstruction of the schema. Local validation alone cannot confirm that Europass will display every entry.
+
+</details>
 
 ## Credits
 
-Based on [europass-cv by Stefano Zeppieri](https://github.com/J0ker98/europass-cv/tree/2478b3497d1555208014e871b69b446b3800de05), copyright 2026 Stefano Zeppieri, [CC BY 4.0](LICENSE). Copilot adds portable instructions, safer local tools, validation, examples, tests and a browser checker. See [NOTICE](NOTICE.md) for changes and provenance.
+Europass Copilot is an independent open-source project with no affiliation with the European Commission.
+
+Based on [europass-cv by Stefano Zeppieri](https://github.com/J0ker98/europass-cv/tree/2478b3497d1555208014e871b69b446b3800de05), copyright 2026 Stefano Zeppieri, [CC BY 4.0](LICENSE). Copilot adds the portable AI guide, offline checker, editing tools, validation rules, examples and walkthrough. [Attribution and changes](NOTICE.md)
